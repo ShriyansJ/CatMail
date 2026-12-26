@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CatMail design</title>
+<!-- Design pass follows unslop by Damir Sokolovsky (@heydamir), CC BY 4.0, https://github.com/heydamir/unslop -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root{
+  --side:#eff0f1; --page:#f8f8f9; --sheet:#ffffff; --raise:#ededef; --hover:#f1f1f3;
+  --ink:#17181a; --ink2:#505257; --ink3:#6b6d73; --line:rgba(23,24,26,.09);
+  --mark:#ffdf8c; --dot:#f5b52e; --on-dot:#2a1c00; --hot:#c0301f;
+  --btn:#17181a; --on-btn:#ffffff;
+  --lift:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05);
+  --ease:cubic-bezier(.22,1,.36,1);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --side:#0f0f10; --page:#141415; --sheet:#1c1c1e; --raise:#252527; --hover:#1b1b1d;
+  --ink:#ededed; --ink2:#a9a9ae; --ink3:#8d8d93; --line:rgba(237,237,237,.09);
+  --mark:rgba(245,181,46,.24); --dot:#f0b43c; --on-dot:#221700; --hot:#f0705f;
+  --btn:#ededed; --on-btn:#17181a;
+  --lift:none;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{background:none;border:0;padding:0;text-align:left;cursor:pointer}
+h1,h2,h3,p,ul,ol{margin:0;padding:0;font-weight:400}
+ul,ol{list-style:none}
+svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--dot);outline-offset:2px}
+.app{
+  height:var(--app-h,100vh);display:grid;grid-template-columns:240px minmax(0,1fr) 448px;
+  background:var(--page);color:var(--ink);position:relative;overflow:hidden;
+  font:400 14px/20px "Schibsted Grotesk",system-ui,"Segoe UI",sans-serif;
+}
+.app.wide{grid-template-columns:240px minmax(0,1fr)}
+.app.wide .pane{display:none}
+
+/* sidebar */
+.side{background:var(--side);padding:20px 12px 12px;display:flex;flex-direction:column;min-height:0}
+.brand{font-size:18px;line-height:24px;font-weight:600;padding:0 12px 20px}
+.find{display:flex;align-items:center;gap:10px;height:36px;padding:0 8px 0 12px;border-radius:9px;background:var(--sheet);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink3);width:100%}
+.find:hover{color:var(--ink)}
+.find span{flex:1}
+kbd{font:inherit;font-size:12px;line-height:16px;padding:1px 6px;border-radius:5px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink3);white-space:nowrap}
+.nav{display:flex;flex-direction:column;gap:2px;margin-top:20px}
+.nav button{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:9px;color:var(--ink2);transition:background-color .14s var(--ease),color .14s var(--ease)}
+.nav button span{flex:1}
+.nav button i{font-style:normal;font-size:12px;color:var(--ink3)}
+.nav button:hover{background:var(--raise)}
+.nav button[aria-current]{background:var(--sheet);color:var(--ink);font-weight:500;box-shadow:inset 0 0 0 1px var(--line)}
+.foot{margin-top:auto;display:flex;flex-direction:column;gap:12px}
+.sample{font-size:12px;line-height:16px;color:var(--ink3);padding:0 12px}
+.me{display:flex;align-items:center;gap:10px;padding:4px 4px 4px 12px}
+.me b{flex:1;font-weight:500}
+.ib{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--ink3);transition:background-color .14s var(--ease)}
+.ib:hover{background:var(--raise);color:var(--ink)}
+
+/* avatars: people are round, organisations are square */
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:13px;line-height:1;font-weight:500;flex:none;background:var(--a,#d9dce0);color:#1d1f22}
+.av.org{border-radius:9px}
+.av.s{width:28px;height:28px;font-size:12px}
+.av.org.s{border-radius:7px}
+
+/* main */
+.main{overflow:auto;min-width:0;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.wrap{max-width:816px;margin:0 auto;padding:32px 24px 64px}
+.enter{animation:rise .32s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+h1{font-size:28px;line-height:36px;font-weight:500;letter-spacing:-.01em;text-wrap:balance}
+.lede{color:var(--ink2);margin-top:4px}
+.link{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;text-decoration-thickness:1.5px}
+.link:hover{text-decoration-color:currentColor}
+.top{padding:0 16px 4px}
+.grp{margin-top:32px}
+.grp>h2{font-size:14px;font-weight:500;padding:0 16px 8px;display:flex;gap:8px}
+.grp>h2 span{color:var(--ink3);font-weight:400}
+
+/* inbox rows: type size is the urgency */
+.row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;column-gap:16px;width:100%;padding:16px;border-radius:12px;position:relative;transition:background-color .14s var(--ease),opacity .2s var(--ease),transform .2s var(--ease)}
+.row:hover{background:var(--hover)}
+.row[aria-pressed=true]{background:var(--raise)}
+.row.out{opacity:0;transform:translateX(12px)}
+.row>span{min-width:0}
+.from{display:block;font-size:13px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.from b{font-weight:500;color:var(--ink)}
+.ask{display:block;font-weight:500;text-wrap:pretty}
+.sum{display:block;color:var(--ink2);margin-top:4px;text-wrap:pretty}
+.why,.rep{display:flex;gap:8px;font-size:13px;margin-top:4px;color:var(--ink2)}
+.why{margin-top:12px}
+.why::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot);margin:6px 4px 0;flex:none}
+.rep{color:var(--ink3)}
+.rep svg{margin-top:2px}
+.rep em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.meta{font-size:13px;text-align:right;color:var(--ink3);white-space:nowrap}
+.meta b{display:block;font-weight:500;color:var(--ink)}
+.meta b.hot{color:var(--hot)}
+.urgent .ask{font-size:21px;line-height:28px;margin-top:2px;letter-spacing:-.005em}
+.important .ask{font-size:16px;line-height:24px}
+.important .why,.low .why{margin-top:8px}
+.low .ask{font-size:14px}
+.low .meta b{font-weight:400;color:var(--ink3)}
+.low .sum{display:none}
+
+/* unsure */
+.unsure{display:flex;align-items:center;gap:16px;padding:12px 16px}
+.unsure>div{flex:1;min-width:0}
+.unsure p{color:var(--ink2);font-size:13px}
+.btn{height:36px;padding:0 14px;border-radius:9px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line);background:var(--sheet);transition:background-color .14s var(--ease),transform .14s var(--ease),opacity .14s var(--ease)}
+.btn:hover{background:var(--hover)}
+.btn:active{transform:scale(.98)}
+.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.btn.pri{background:var(--btn);color:var(--on-btn);font-weight:500;box-shadow:none}
+.btn.pri:hover{opacity:.88}
+.btn.pri kbd{color:inherit;opacity:.7;box-shadow:inset 0 0 0 1px currentColor}
+.btn:disabled{background:var(--raise);color:var(--ink3);cursor:default;opacity:1;transform:none}
+.btn:disabled kbd{display:none}
+.btn[aria-pressed=true]{background:var(--btn);color:var(--on-btn);box-shadow:none}
+.pair{display:flex;gap:8px}
+
+/* reply sheet */
+.pane{padding:12px 12px 12px 0;min-height:0;min-width:0}
+.sheet{background:var(--sheet);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line),var(--lift);height:100%;display:flex;flex-direction:column;overflow:hidden}
+.sh{display:flex;align-items:center;gap:12px;padding:16px 20px 12px 24px;min-height:64px}
+.sh h2{font-size:16px;line-height:24px;font-weight:500;flex:1;min-width:0}
+.sb{flex:1;overflow:auto;padding:0 24px 24px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.qs{display:grid;gap:16px;padding:16px 0 20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.q{display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 12px}
+.n{width:20px;height:20px;border-radius:50%;background:var(--dot);color:var(--on-dot);font-size:12px;line-height:20px;font-weight:600;text-align:center;display:inline-block}
+.q p+p{color:var(--ink2);font-size:13px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.draft{font-size:15px;line-height:24px;white-space:pre-wrap;padding:20px 0;outline:0;min-height:160px;overflow-wrap:break-word}
+.draft:focus{box-shadow:inset 0 -2px 0 var(--dot)}
+mark{background:var(--mark);color:inherit;border-radius:4px;padding:2px 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+mark sup{font-size:11px;line-height:0;font-weight:600;margin-left:3px;vertical-align:5px}
+.slot{border-radius:4px;padding:2px 6px;background:none;box-shadow:inset 0 0 0 1.5px var(--dot);color:var(--ink2);margin:0}
+.tones{display:flex;flex-wrap:wrap;gap:8px}
+.voice{font-size:13px;color:var(--ink3);margin-top:16px;text-wrap:pretty}
+.sf{display:flex;align-items:center;gap:8px;padding:16px 24px;border-top:1px solid var(--line)}
+.sf .btn.pri{height:40px;padding:0 16px}
+.sf .btn:not(.pri){height:40px}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 24px;padding:20px 0;border-top:1px solid var(--line)}
+.facts dt{color:var(--ink3)} .facts dd{margin:0}
+.big{font-size:32px;line-height:40px;font-weight:500;letter-spacing:-.01em;padding-bottom:16px}
+
+/* conversation */
+.bar{display:flex;align-items:center;gap:8px;margin-bottom:24px}
+.bar .btn:first-child{margin-right:auto}
+.reason{display:flex;gap:12px;align-items:flex-start;margin:16px 0 32px;color:var(--ink2)}
+.reason::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dot);margin-top:6px;flex:none}
+.msg{display:grid;grid-template-columns:36px minmax(0,1fr);gap:0 16px;padding:24px 0;border-top:1px solid var(--line)}
+.msg header{display:flex;justify-content:space-between;gap:16px}
+.msg header b{font-weight:500}
+.msg header span{color:var(--ink3);font-size:13px}
+.msg .body{font-size:15px;line-height:26px;white-space:pre-wrap;margin-top:12px;max-width:600px}
+.msg.old .body{color:var(--ink2)}
+.inlinepane{display:none}
+
+/* plain mail list */
+.list{margin-top:24px}
+.m{display:grid;grid-template-columns:28px 152px minmax(0,1fr) auto;gap:0 12px;align-items:center;min-height:44px;padding:4px 16px;border-radius:10px;position:relative}
+.m:hover{background:var(--hover)}
+.m .w{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink3)}
+.m .t b{font-weight:400;color:var(--ink)}
+.m .r{display:flex;align-items:center;gap:12px;color:var(--ink3);font-size:13px}
+.m .note{color:var(--ink2)}
+.menu{position:absolute;right:16px;top:40px;z-index:5;width:200px;padding:6px;border-radius:12px;background:var(--sheet);box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.14);animation:rise .18s var(--ease)}
+.menu button{display:block;width:100%;height:32px;padding:0 10px;border-radius:6px}
+.menu button:hover{background:var(--hover)}
+
+/* categories */
+.cats{display:grid;grid-template-columns:264px minmax(0,1fr);height:100%}
+.cl{padding:32px 12px;border-right:1px solid var(--line);overflow:auto}
+.cl h1{padding:0 12px 20px}
+.cl button{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;padding:8px 12px;border-radius:9px;margin-bottom:2px}
+.cl button:hover{background:var(--hover)}
+.cl button[aria-pressed=true]{background:var(--raise)}
+.cl b{font-weight:500}
+.cl i{font-style:normal;color:var(--ink3);font-size:13px}
+.cl small{grid-column:1/-1;font-size:13px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr{overflow:auto;padding:32px 24px 64px;min-width:0}
+.cr h2{font-size:20px;line-height:36px;font-weight:500;padding:0 16px}
+.learn{margin:40px 16px 0;padding-top:20px;border-top:1px solid var(--line);max-width:640px}
+.learn h3{font-weight:500;margin-bottom:8px}
+.learn li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;color:var(--ink2);align-items:center}
+
+/* follow-ups */
+.axis,.fu{display:grid;grid-template-columns:minmax(0,1fr) 308px;gap:0 24px;width:100%;padding:16px;border-radius:12px}
+.axis{padding:24px 16px 4px;align-items:end}
+.axis h2{font-size:14px;line-height:20px;font-weight:500}
+.days{font-variant-numeric:tabular-nums;display:grid;grid-template-columns:repeat(14,1fr);font-size:12px;line-height:20px;text-align:center;color:var(--ink3)}
+.days b{background:var(--btn);color:var(--on-btn);border-radius:6px;font-weight:500}
+.fu{transition:background-color .14s var(--ease)}
+.fu:hover{background:var(--hover)} .fu[aria-pressed=true]{background:var(--raise)}
+.fu .ask{font-size:16px;line-height:24px}
+.fu .sum{font-size:13px}
+.track{position:relative;height:44px;align-self:center;display:block}
+.track::before{content:"";position:absolute;left:0;right:0;top:12px;height:1px;background:var(--line)}
+.track>*{position:absolute;top:12px}
+.span{height:3px;margin-top:-1px;background:var(--ink3);border-radius:2px}
+.pt{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--page);box-shadow:inset 0 0 0 2.5px var(--ink3)}
+.pt.nudge{width:16px;height:16px;margin:-8px 0 0 -8px;background:var(--dot);box-shadow:none}
+.pt.due{border-radius:3px;background:var(--hot);box-shadow:none;transform:rotate(45deg)}
+.lab{font-size:12px;line-height:16px;margin-top:12px;color:var(--ink2);white-space:nowrap;transform:translateX(-50%)}
+.key{display:flex;gap:24px;font-size:13px;color:var(--ink2);padding:24px 16px 0;flex-wrap:wrap}
+.key span{display:flex;align-items:center;gap:8px}
+.key .pt{margin:0;position:static}
+
+/* search */
+.over{position:absolute;inset:0;background:rgba(10,10,12,.28);z-index:20;display:none;padding:96px 16px 16px}
+.over.on{display:block}
+.box{max-width:640px;margin:0 auto;background:var(--sheet);border-radius:16px;box-shadow:0 0 0 1px var(--line),0 24px 64px rgba(0,0,0,.24);overflow:hidden;animation:rise .2s var(--ease)}
+.box label{display:flex;align-items:center;gap:12px;padding:0 20px;height:60px;border-bottom:1px solid var(--line);color:var(--ink3)}
+.box input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:17px;color:var(--ink)}
+.res{padding:8px;max-height:400px;overflow:auto}
+.res>p{padding:8px 12px;color:var(--ink3);font-size:13px}
+.res>p b{font-weight:500;color:var(--ink)}
+.res .sug{display:block;width:100%;padding:8px 12px;border-radius:8px}
+.res .sug:hover{background:var(--hover)}
+.res .m{padding:4px 12px;border-radius:8px;width:100%}
+
+.toast{position:absolute;left:50%;bottom:24px;z-index:30;transform:translate(-50%,12px);opacity:0;pointer-events:none;background:var(--btn);color:var(--on-btn);border-radius:12px;padding:12px 16px;display:flex;gap:16px;max-width:calc(100% - 32px);transition:opacity .2s var(--ease),transform .2s var(--ease)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.empty{padding:64px 16px;max-width:440px}
+
+@media(max-width:1240px){
+  .app,.app.wide{grid-template-columns:64px minmax(0,1fr)}
+  .app>.pane{display:none}
+  .side{padding:16px 12px}
+  .brand,.find span,.find kbd,.nav span,.nav i,.sample,.me .av,.me b{display:none}
+  .find{padding:0;justify-content:center;width:40px;height:40px}
+  .nav button{width:40px;height:40px;padding:0;justify-content:center}
+  .me{padding:0 4px}
+  .inlinepane{display:block}
+  .inlinepane .sheet{height:auto}
+  .wrap{padding:24px 12px 64px}
+  .convo{padding:0 16px}
+}
+@media(max-width:760px){
+  .cats{grid-template-columns:200px minmax(0,1fr)}
+  .cr{padding:32px 4px 64px}
+  .m{grid-template-columns:28px minmax(0,1fr) auto}
+  .m .t{grid-column:2/-1;grid-row:2;font-size:13px}
+  .m{padding:8px 16px}
+  .axis .days{display:none}
+  .fu{grid-template-columns:minmax(0,1fr)}
+  .fu .track{margin-top:16px;width:100%}
+}
+@media(max-width:560px){
+  .app,.app.wide{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 56px}
+  .side{order:2;padding:4px 8px;flex-direction:row;justify-content:space-between}
+  .foot{display:none}
+  .nav{flex-direction:row;margin:0;flex:1;justify-content:space-between;gap:0}
+  .find{background:none;box-shadow:none}
+  .cats{display:block;height:auto}
+  .cl{border:0;padding-bottom:0}
+  .row{grid-template-columns:36px minmax(0,1fr);column-gap:12px;padding:16px 12px}
+  .row .meta{grid-column:2;grid-row:1;display:flex;gap:8px;text-align:left;flex-direction:row-reverse;justify-content:flex-end;margin-bottom:4px}
+  .unsure{flex-wrap:wrap}.unsure>div{flex-basis:100%}
+  .bar .btn:first-child{margin-right:0}
+  .sf kbd{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" id="side"></aside>
+  <main class="main" id="main" tabindex="-1"></main>
+  <section class="pane" id="pane" aria-label="Reply"></section>
+  <div class="over" id="over"><div class="box" role="dialog" aria-label="Search">
+    <label><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="q" placeholder="Describe the email" aria-label="Search" autocomplete="off"><kbd>Esc</kbd></label>
+    <div class="res" id="res"></div></div></div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+<script>
+const I={
+ inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+ all:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+ categories:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M12 3v18"/>',
+ followups:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ sent:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+ drafts:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+ archive:'<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+ back:'<path d="m12 19-7-7 7-7M19 12H5"/>',
+ reply:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+ todo:'<path d="M20 6 9 17l-5-5"/>',
+ again:'<path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/>',
+ theme:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h7.5M12 12h9M12 16h7.5"/>'};
+const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const rich=s=>esc(s).replace(/\[\[(\d)\|(.+?)\]\]/g,'<mark>$2<sup>$1</sup></mark>').replace(/\{\{(.+?)\}\}/g,'<mark class="slot">$1</mark>');
+const plain=s=>s.replace(/\[\[\d\|(.+?)\]\]/g,'$1').replace(/\{\{(.+?)\}\}/g,'[$1]').replace(/\s+/g,' ');
+const TINT=['#cfdbe6','#e3d6c8','#d3dfd0','#e4d0d3','#d6d6e2','#dcdccb'];
+const av=(who,org,s='')=>{const w=who.replace(/^(Dr|The) /,'').split(' ');let h=0;for(const c of who)h+=c.charCodeAt(0);
+ return `<span class="av ${org?'org':''} ${s}" style="--a:${TINT[h%6]}" aria-hidden="true">${w[0][0]}${w[1]&&/[A-Z]/.test(w[1][0])?w[1][0]:''}</span>`};
+
+/* Sample emails. People and companies are made up. */
+const NEED=[
+{id:'okafor',lvl:'urgent',who:'Dr Amara Okafor',first:'Amara',subj:'Supervision this week',time:'10:12',due:'By 4 pm today',hot:1,cat:'University / Work',
+ ask:'Tell Amara if Thursday at 2 pm works',sum:'Amara has read your chapter 3 draft and is offering a supervision slot. The week gets fixed this afternoon.',
+ why:'Your supervisor asks two questions and needs an answer by 4 pm',
+ thread:[{me:1,when:'Fri 8 Jan',t:"Hi Amara,\n\nI've uploaded a draft of chapter 3. The methods section is the part I'm least sure about. Would it be possible to meet next week?\n\nThanks,\nSam"},
+ {when:'Today, 10:12',t:"Hi Sam,\n\nThanks for sending this over. I've had a first read and it's coming together well.\n\n[[1|Can you make Thursday at 2 pm]] in my office? And [[2|which section would you like to spend the time on?]]\n\nI'm fixing my week this afternoon, so a reply by 4 would help.\n\nAmara"}],
+ qs:[{q:'Can you make Thursday at 2 pm?',slot:'Thursday, yes or no',o:[['Yes','Thursday at 2 works for me','I would be glad to meet on Thursday at 2 pm'],['Ask for Friday',"I can't do Thursday, would Friday work instead?",'Unfortunately I am unavailable on Thursday. Would Friday be possible?']]},
+ {q:'Which section to spend the time on?',a:'The methods section, from your email on 8 Jan'}],
+ d:{base:"Hi Amara,\n\nThanks for reading it so quickly. {1} [[2|I'd like to spend the time on the methods section]], as that's the part I'm least sure about.\n\nThanks,\nSam",
+ short:"Hi Amara,\n\n{1} [[2|Methods section, please.]]\n\nThanks,\nSam",
+ formal:"Dear Dr Okafor,\n\nThank you for reading the draft. {1} [[2|I would like to focus on the methods section]], which I am least confident about.\n\nKind regards,\nSam",
+ casual:"Hi Amara,\n\nThat was quick, thank you! {1} [[2|Could we go through methods?]] It's the bit I keep going back and forth on.\n\nSam",
+ again:"Hi Amara,\n\nThank you, that's good to hear. {1} [[2|The methods section would be the most useful thing to go through.]]\n\nThanks,\nSam"},
+ voice:'How you write to Amara: first name, two or three sentences, signed off with Thanks'},
+{id:'priya',lvl:'urgent',who:'Priya Nair',first:'Priya',subj:'Client review moved to 3 pm',time:'11:05',due:'By 6 pm today',hot:1,cat:'University / Work',
+ ask:'Decide how you’re joining tomorrow’s 3 pm review',sum:'The client moved Wednesday’s review back an hour. Priya is booking the room this evening.',
+ why:'A meeting changed and Priya is waiting on your decision',
+ thread:[{when:'Today, 11:05',t:"Hi Sam,\n\nThe client asked to push tomorrow's review from 2 to 3 pm. [[1|Will you be there in person or on the call?]]\n\nI'm booking the room at 6 today, so let me know before then if you can.\n\nPriya"}],
+ qs:[{q:'In person or on the call?',slot:'in person or call',o:[['In person',"3 pm is fine, I'll be there in person.",'3 pm suits me and I will attend in person.'],['On the call',"3 pm is fine, I'll join on the call.",'3 pm suits me and I will join by call.'],["Can't make 3","I can't make 3 pm, sorry. Could you send me the notes after?",'Unfortunately I am unavailable at 3 pm. Could you share the notes afterwards?']]}],
+ d:{base:"Hi Priya,\n\n{1}\n\nSam",short:"{1}",formal:"Hello Priya,\n\nThank you for letting me know. {1}\n\nBest wishes,\nSam",casual:"Hey Priya, no worries. {1}",again:"Hi Priya,\n\nThanks for the heads up. {1}\n\nSam"},
+ voice:'How you write to Priya: one or two lines, signed with just your name'},
+{id:'energy',lvl:'urgent',kind:'action',org:1,who:'Northgate Energy',first:'Northgate',subj:"We couldn't take your January payment",time:'08:30',due:'Before Thursday',hot:1,cat:'Payments',
+ ask:'Update your card for the £64.20 energy bill',sum:'January’s payment failed because the card ending 4417 expired. They will try again on Thursday.',
+ why:'A payment failed and the retry on 14 Jan will fail too',act:'No reply needed, update the card before Thursday',
+ thread:[{when:'Today, 08:30',t:"Hello Sam,\n\nWe tried to take £64.20 for your January bill, but the card ending 4417 has expired.\n\nPlease [[1|update your payment details before 14 January]], when we will try again. Your supply is not affected.\n\nNorthgate Energy"}],
+ big:'£64.20',facts:[['Problem','Card ending 4417 expired'],['Next attempt','Thursday 14 January'],['Sender','Same address that has billed you since March 2025']]},
+{id:'marcus',lvl:'important',who:'Marcus Bell',first:'Marcus',subj:'Boiler check',time:'09:47',due:'By Friday',cat:'Social',
+ ask:'Say if the boiler engineer can come on Monday',sum:'Your landlord wants to send someone between 9 and 12 on 18 January.',why:'Your landlord asks for permission to enter',
+ thread:[{when:'Today, 09:47',t:"Hi Sam,\n\nThe yearly boiler check is due. [[1|Is it OK if the engineer comes on Monday between 9 and 12?]] Someone needs to let them in. I have to confirm by Friday.\n\nMarcus"}],
+ qs:[{q:'Monday between 9 and 12?',slot:'Monday, yes or no',o:[["Yes, I'll be in","Monday morning is fine, I'll be in to open the door.",'Monday morning is convenient and I will be at home.'],['Another day',"Monday doesn't work for me, could they come later in the week?",'Monday is not convenient. Could they come later in the week?']]}],
+ d:{base:"Hi Marcus,\n\n{1}\n\nThanks,\nSam",short:"Hi Marcus, {1}",formal:"Dear Marcus,\n\nThank you for arranging this. {1}\n\nKind regards,\nSam",casual:"Hi Marcus, thanks for sorting this. {1} Cheers, Sam",again:"Hi Marcus,\n\nThanks for letting me know. {1}\n\nSam"},voice:'How you write to Marcus: polite, short, signed off with Thanks'},
+{id:'leila',lvl:'important',who:'Leila Haddad',first:'Leila',subj:'Poster size?',time:'Yesterday',due:'This week',cat:'University / Work',
+ ask:'Give Leila the poster size and print date',sum:'Leila is laying out the open day poster and needs two details that Priya already sent you.',why:'Asks you two questions, and you have both answers',
+ thread:[{when:'Yesterday, 16:20',t:"Hey Sam,\n\nStarting on the open day poster. [[1|What size is it]], and [[2|when does it go to print?]]\n\nLeila"}],
+ qs:[{q:'What size is it?',a:'A2, from Priya’s email on 8 Jan'},{q:'When does it go to print?',a:'20 January, from the same email'}],
+ d:{base:"Hey Leila,\n\n[[1|It's A2]] and [[2|it goes to print on the 20th]].\n\nSam",short:"[[1|A2]], [[2|print is the 20th]].",formal:"Hi Leila,\n\n[[1|The poster is A2]] and [[2|goes to print on 20 January]].\n\nBest wishes,\nSam",casual:"Hey! [[1|A2]], and [[2|it's off to print on the 20th]]. Can't wait to see it",again:"Hey Leila,\n\n[[1|A2 for the poster]]. [[2|Print date is 20 January]], so there's a bit of time.\n\nSam"},voice:'How you write to Leila: casual, straight to the answer'},
+{id:'dental',lvl:'important',org:1,who:'Elm Street Dental',first:'Elm Street Dental',subj:'Your appointment on 22 January',time:'Yesterday',due:'By 20 Jan',cat:'Notifications',
+ ask:'Confirm your check-up on Friday 22 January',sum:'10:40 with the hygienist. They release the slot if you don’t reply.',why:'An appointment is lost unless you confirm it',
+ thread:[{when:'Yesterday, 12:00',t:"Dear Sam,\n\nYou have a check-up booked for Friday 22 January at 10:40. [[1|Please reply to confirm or to change it]] by 20 January, or we will release the slot.\n\nElm Street Dental"}],
+ qs:[{q:'Keep 22 January at 10:40?',slot:'keep or change',o:[['Keep it',"I'd like to keep my appointment on 22 January at 10:40.",'I am writing to confirm my appointment on 22 January at 10:40.'],['Change it',"I can't make 22 January, what else do you have that week?",'I am unable to attend on 22 January. Could you offer another time that week?']]}],
+ d:{base:"Hello,\n\n{1}\n\nThanks,\nSam Reyes",short:"{1} Sam Reyes",formal:"Dear Elm Street Dental,\n\n{1}\n\nKind regards,\nSam Reyes",casual:"Hi! {1} Thanks, Sam Reyes",again:"Hi,\n\n{1} Thank you.\n\nSam Reyes"},voice:'How you write to businesses: polite, full name at the end'},
+{id:'tom',lvl:'low',who:'Tom Whitlock',first:'Tom',subj:'Climbing?',time:'Sunday',due:'No rush',cat:'Social',
+ ask:'Pick a weekend to go climbing with Tom',sum:'',why:'A friend asks a question with no date attached',
+ thread:[{when:'Sun 10 Jan, 19:02',t:"Been ages! [[1|Fancy climbing one weekend this month?]] Whenever suits.\n\nTom"}],
+ qs:[{q:'Climbing this month?',slot:'which weekend',o:[['23 or 24 Jan','The weekend of the 23rd is good for me.','The weekend of 23 January would suit me.'],['Not this month',"This month's packed, can we do February?",'This month is rather full. Would February suit you?']]}],
+ d:{base:"Yes, it's been too long! {1}",short:"{1}",formal:"Hi Tom,\n\nIt would be good to catch up. {1}\n\nBest,\nSam",casual:"Mate yes. {1}",again:"I'd love that. {1}"},voice:'How you write to Tom: no greeting, no sign-off'},
+{id:'jonah',lvl:'low',who:'Jonah Park',first:'Jonah',subj:'That podcast',time:'Sunday',due:'No rush',cat:'Social',
+ ask:'Send Jonah the name of that podcast',sum:'',why:'Asks one question, and the answer is in an email you sent',
+ thread:[{when:'Sun 10 Jan, 14:31',t:"[[1|What was the podcast you told me about]], the library one? No rush.\n\nJonah"}],
+ qs:[{q:'Which podcast?',a:'The Long Shelf, from your email on 19 Dec'}],
+ d:{base:"[[1|It's called The Long Shelf]]. Start with the first one, it's worth going in order.",short:"[[1|The Long Shelf]]",formal:"Hi Jonah,\n\n[[1|The podcast is called The Long Shelf]].\n\nBest,\nSam",casual:"Ha, [[1|The Long Shelf]]! Tell me what you think",again:"[[1|The Long Shelf]]. Let me know if you like it."},voice:'How you write to Jonah: one line, no sign-off'}];
+
+const REST=[
+['Kestrel Bank','New sign-in from Chrome on Windows','Today at 07:55, no action if this was you','07:55','Notifications',1],
+['Parcelway','Out for delivery','Arriving between 14:10 and 15:10','07:41','Shopping',1],
+['The Weekly Margin','Why small shops keep better books','Issue 118','07:00','Newsletters',1],
+['Oat & Iron','20% off beans until Friday','Ends 15 January','06:30','Promotions',1],
+['Lumen Music','Receipt for January','£10.99, renews on 11 February','Yesterday','Payments',1],
+['Pedal & Co','Invoice 2081, bike service','£45.00, unpaid','Yesterday','Payments',1,'Back in Inbox 18 Jan'],
+['University Library','Two loans renewed','New date is 2 February','Yesterday','University / Work',1],
+['Postgraduate Admissions','Your application has been received','University application, reference number inside','Yesterday','University / Work',1],
+['Fernhill Books','Your order has shipped','Three books, tracking number inside','Yesterday','Shopping',1],
+['Trailmate','Ines followed you','You have one new follower','Yesterday','Social',1],
+['Harbour Cinema','This week’s listings','Eleven films, two previews','Yesterday','Newsletters',1],
+['Fernhill Books','Winter sale, up to half price','Until 31 January','Sunday','Promotions',1],
+['Mum','Photos from Sunday','Six photos, one of the dog asleep in the sink','Sunday','Social',0],
+['Halden Rail','Refund of £18.40 sent','Allow five working days','Sunday','Payments',1],
+['Campus IT','Planned maintenance on Saturday','Email may be slow from 6 to 8 am','Sunday','Notifications',1],
+['Priya Nair','Open day poster details','A2, goes to print on 20 January','Fri 8 Jan','University / Work',0],
+['Rowan Street Residents','Bin days are changing','Paper is now every second Tuesday','Fri 8 Jan','Other',1]
+].map((r,i)=>({id:'r'+i,who:r[0],subj:r[1],line:r[2],time:r[3],cat:r[4],org:r[5],note:r[6]}));
+const UNSURE=[{id:'u1',who:'Students’ Union',org:1,subj:'Voting closes on Friday',p:'Could be a deadline or a mass email'},{id:'u2',who:'Secondhand Row',org:1,subj:'Offer on your jacket',p:'Someone offered £22, and you usually ignore these'}];
+const SENT=[['Ben Achebe','Splitting the deposit','Here are the numbers, does this look right to you?','Sun 10 Jan'],['Dr Amara Okafor','Chapter 3 draft',"I've uploaded a draft of chapter 3",'Fri 8 Jan'],['Registry Office','Transcript request','Could you send an official copy of my transcript?','Fri 8 Jan'],['Hannah Cole','Reference for my application','Would you be happy to write me a reference?','Tue 5 Jan'],['Priya Nair','Re: Slides for Friday',"I'll send you the final slides by Friday",'Mon 4 Jan']].map((r,i)=>({id:'s'+i,who:r[0],subj:r[1],line:r[2],time:r[3],org:r[0]=='Registry Office'}));
+const ARCH=[['Halden Rail','Your tickets for 2 January','Coach C, seat 41','Sat 2 Jan',1],['Jonah Park','Re: Podcasts','The library one sounds great','Sat 19 Dec',0],['Kestrel Bank','Your December statement','Ready to view','Fri 1 Jan',1]].map((r,i)=>({id:'a'+i,who:r[0],subj:r[1],line:r[2],time:r[3],org:r[4]}));
+const FOL=[
+{id:'hannah',who:'Hannah Cole',first:'Hannah',ask:'Reference for your application',sum:'You asked 7 days ago, no reply yet',from:5,to:12,nudge:12,lab:'Nudge today',when:'Seven days is long enough to ask again without rushing Hannah',
+ d:{base:"Hi Hannah,\n\nI wanted to check you saw my note about a reference. No problem if you're short on time, just let me know either way.\n\nThanks,\nSam",short:"Hi Hannah, did you get a chance to think about the reference? Thanks, Sam",formal:"Dear Hannah,\n\nI am following up on my request for a reference. Please let me know whether this would be possible.\n\nKind regards,\nSam",casual:"Hi Hannah, just bumping this in case it got buried! Sam",again:"Hi Hannah,\n\nAny thoughts on the reference? Happy to send my CV if it helps.\n\nThanks,\nSam"}},
+{id:'registry',org:1,who:'Registry Office',first:'Registry',ask:'Official copy of your transcript',sum:'You asked 4 days ago, over a weekend',from:8,to:12,nudge:14,lab:'Nudge Thu 14',when:'Only two working days have passed, so Thursday is a better day to ask',
+ d:{base:"Hello,\n\nCould you tell me where my transcript request from 8 January has got to?\n\nThanks,\nSam Reyes",short:"Hello, any update on my transcript request from 8 January? Sam Reyes",formal:"Dear Registry Office,\n\nI am writing to ask about the status of my transcript request, sent on 8 January.\n\nKind regards,\nSam Reyes",casual:"Hi, just checking in on my transcript request from the 8th. Thanks! Sam Reyes",again:"Hello,\n\nI asked for an official transcript on 8 January. When should I expect it?\n\nThanks,\nSam Reyes"}},
+{id:'ben',who:'Ben Achebe',first:'Ben',ask:'Whether the deposit split looks right',sum:'You asked 2 days ago',from:10,to:12,nudge:15,lab:'Nudge Fri 15',when:'It has only been two days, so this can wait until Friday',
+ d:{base:"Hey Ben, did the deposit numbers look right to you? I'd like to settle it this week.",short:"Hey Ben, deposit numbers OK?",formal:"Hi Ben,\n\nCould you confirm the deposit figures when you have a moment?\n\nBest,\nSam",casual:"Ben! Deposit numbers, yay or nay?",again:"Hey Ben, any changes to the deposit split, or shall I go ahead?"}}];
+const PROM=[
+{id:'p1',who:'Leila Haddad',first:'Leila',ask:'Send Leila the open day photos',sum:'You told Leila Wednesday',due:13,lab:'Wed 13',quote:"I'll dig out last year's photos and [[1|send them over by Wednesday]].",on:'Mon 11 Jan'},
+{id:'p2',who:'Priya Nair',first:'Priya',ask:'Send Priya the final slides',sum:'You told Priya Friday',due:15,lab:'Fri 15',quote:"[[1|I'll send you the final slides by Friday]].",on:'Mon 4 Jan'}];
+const CATS=['Action required','Notifications','Payments','Shopping','University / Work','Social','Newsletters','Promotions','Other'];
+let LEARN=[{c:'Promotions',t:'Winter sales from Fernhill Books go here, orders go to Shopping'},{c:'University / Work',t:'Anything from Priya Nair goes here'}];
+
+const S={view:'inbox',sel:'okafor',open:null,cat:'Payments',tone:{},pick:{},edit:{},gone:new Set,fsel:'hannah',menu:null,later:{}};
+const $=s=>document.querySelector(s),app=$('#app'),main=$('#main'),pane=$('#pane');
+const need=()=>NEED.filter(e=>!S.gone.has(e.id)),unsure=()=>UNSURE.filter(e=>!S.gone.has(e.id));
+const fol=()=>FOL.filter(e=>!S.gone.has(e.id)),prom=()=>PROM.filter(e=>!S.gone.has(e.id));
+const narrow=()=>app.clientWidth<=1240;
+const find=id=>[...NEED,...FOL,...PROM].find(e=>e.id===id);
+
+function text(e){
+  const t=S.tone[e.id]||'base';let s=e.d[t];
+  (e.qs||[]).forEach((q,i)=>{ if(!q.o)return; const p=S.pick[e.id];
+    s=s.replace('{'+(i+1)+'}',p==null?`{{${q.slot}}}`:`[[${i+1}|${q.o[p][t==='formal'?2:1].replace(/([^.?])$/,'$1.')}]]`)});
+  return s}
+const waits=e=>(e.qs||[]).some(q=>q.o)&&S.pick[e.id]==null&&S.edit[e.id]==null;
+
+function side(){
+  const n=[['inbox','Inbox',need().length],['all','All mail'],['categories','Categories'],['followups','Follow-ups',fol().length+prom().length],['sent','Sent'],['drafts','Drafts',need().filter(e=>e.d).length+fol().length],['archive','Archive']];
+  $('#side').innerHTML=`<div class="brand">CatMail</div>
+  <button class="find" data-do="search" aria-label="Search">${ic('search')}<span>Search</span><kbd>Ctrl K</kbd></button>
+  <nav class="nav" aria-label="Main">${n.map(([k,l,c])=>`<button data-view="${k}" title="${l}" aria-label="${l}" ${S.view===k?'aria-current="page"':''}>${ic(k)}<span>${l}</span>${c?`<i>${c}</i>`:''}</button>`).join('')}</nav>
+  <div class="foot"><p class="sample">Design preview with made-up emails. No account is connected</p>
+  <div class="me">${av('Sam Reyes',0,'s')}<b>Sam Reyes</b><button class="ib" data-do="theme" aria-label="Switch light or dark" title="Switch light or dark">${ic('theme')}</button></div></div>`}
+
+function rowHTML(e){return `<button class="row ${e.lvl}" data-row="${e.id}" aria-pressed="${!narrow()&&S.sel===e.id}">
+  ${av(e.who,e.org)}<span><span class="from"><b>${e.who}</b>&ensp;${e.subj}</span><span class="ask">${e.ask}</span>${e.sum?`<span class="sum">${e.sum}</span>`:''}
+  <span class="why">${e.why}</span><span class="rep">${ic(e.d?'reply':'todo')}<em>${e.d?esc(plain(S.edit[e.id]||text(e))):e.act}</em></span></span>
+  <span class="meta"><b class="${e.hot?'hot':''}">${e.due}</b>${e.time}</span></button>`}
+function inbox(){
+  const l=need(),u=unsure(),G=[['urgent','Urgent'],['important','Important'],['low','Low priority']];
+  if(!l.length&&!u.length)return `<div class="wrap enter"><div class="empty"><h1>Nothing needs you</h1><p class="lede">New emails that need a reply or a decision show up here. Everything else is in <button class="link" data-view="all">All mail</button></p></div></div>`;
+  return `<div class="wrap"><div class="top"><h1>${l.length} ${l.length===1?'email needs':'emails need'} you</h1><p class="lede"><button class="link" data-view="categories">${REST.length} others are sorted</button>${u.length?`, and ${u.length} at the bottom ${u.length===1?'needs':'need'} a second look`:''}</p></div>
+  ${G.map(([k,t])=>{const r=l.filter(e=>e.lvl===k);return r.length?`<section class="grp"><h2>${t}<span>${r.length}</span></h2>${r.map(rowHTML).join('')}</section>`:''}).join('')}
+  ${u.length?`<section class="grp"><h2>Not sure about these<span>${u.length}</span></h2>${u.map(e=>`<div class="unsure">${av(e.who,e.org)}<div><span class="from"><b>${e.who}</b>&ensp;${e.subj}</span><p>${e.p}</p></div><div class="pair" style="flex:none"><button class="btn sm" data-unsure="${e.id}" data-v="1">Needs me</button><button class="btn sm" data-unsure="${e.id}" data-v="0">Doesn’t</button></div></div>`).join('')}</section>`:''}</div>`}
+
+function convo(e){return `<div class="wrap enter"><div class="convo"><div class="bar"><button class="btn sm" data-do="back">${ic('back')}Inbox</button><button class="btn sm" data-do="less">Less urgent</button><button class="btn sm" data-do="notme">Doesn’t need me</button></div>
+  <h1>${e.subj}</h1><p class="reason">${e.why}</p>
+  ${e.thread.map(m=>`<article class="msg ${m.me?'old':''}">${m.me?av('Sam Reyes'):av(e.who,e.org)}<div><header><b>${m.me?'You':e.who}</b><span>${m.when}</span></header><div class="body">${rich(m.t)}</div></div></article>`).join('')}
+  <div class="inlinepane">${sheet(e)}</div></div></div>`}
+
+function sheet(e){
+  if(!e)return `<div class="sheet"><div class="sh"><h2>No reply open</h2></div></div>`;
+  const f=e.nudge,p=e.quote;
+  if(p)return `<div class="sheet"><div class="sh"><h2>You promised ${e.first}</h2></div><div class="sb"><div class="draft" style="min-height:0;padding:8px 0 0">${rich(e.quote.replace(/\[\[1\|(.+?)\]\]/,"$1"))}</div><p class="voice">From your email on ${e.on}. It moves to Inbox the day before it’s due</p></div><div class="sf"><button class="btn pri" data-do="done">Mark as done</button></div></div>`;
+  if(e.kind==='action')return `<div class="sheet"><div class="sh"><h2>Payment to fix</h2>${S.open?'':`<button class="btn sm" data-do="open">Open email</button>`}</div><div class="sb"><p class="big">${e.big}</p><dl class="facts" style="margin:0">${e.facts.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div><div class="sf"><button class="btn pri" data-do="pay">Open payment page</button><button class="btn" data-do="done">Mark as done</button></div></div>`;
+  const t=S.tone[e.id]||'base',w=waits(e);
+  const top=f?`<div class="qs"><p>${e.when}</p></div>`:`<div class="qs">${e.qs.map((q,i)=>`<div class="q"><span class="n">${i+1}</span><div><p>${q.q}</p>${q.o?`<div class="opts">${q.o.map((o,j)=>`<button class="btn sm" data-pick="${j}" aria-pressed="${S.pick[e.id]===j}">${o[0]}</button>`).join('')}</div>`:`<p>${q.a}</p>`}</div></div>`).join('')}</div>`;
+  return `<div class="sheet"><div class="sh"><h2>${f?'Follow up with':'Reply to'} ${e.first}</h2>${f||S.open?'':`<button class="btn sm" data-do="open">Open email</button>`}</div>
+  <div class="sb">${top}<div class="draft" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Draft" spellcheck="false">${S.edit[e.id]!=null?esc(S.edit[e.id]):rich(text(e))}</div>
+  <div class="tones">${[['short','Shorter'],['formal','More formal'],['casual','More casual']].map(([k,l])=>`<button class="btn sm" data-tone="${k}" aria-pressed="${t===k}">${l}</button>`).join('')}<button class="btn sm" data-tone="again">Regenerate</button></div>
+  ${e.voice?`<p class="voice">${e.voice}</p>`:''}</div>
+  <div class="sf"><button class="btn pri" data-do="send" ${w?'disabled':''}>${w?'Pick an answer to send':f?'Send follow-up':'Send reply'}<kbd>Ctrl ↵</kbd></button><button class="btn" data-do="edit">Edit draft</button></div></div>`}
+
+const mrow=(m,mv)=>`<div class="m">${av(m.who,m.org,'s')}<span class="w">${m.who}</span><span class="t"><b>${m.subj}</b>&ensp;${esc(m.line)}</span><span class="r">${m.note?`<span class="note">${m.note}</span>`:''}${m.time}${mv?`<button class="btn sm" data-move="${m.id}" aria-expanded="${S.menu===m.id}">Move</button>`:''}</span>
+  ${S.menu===m.id&&mv?`<div class="menu">${CATS.filter(c=>c!==m.cat).map(c=>`<button data-to="${c}">${c}</button>`).join('')}</div>`:''}</div>`;
+const asMail=e=>({id:e.id,who:e.who,org:e.org,subj:e.subj,line:e.ask,time:e.time,cat:e.cat});
+const page=(t,s,b)=>`<div class="wrap enter" style="max-width:1120px"><div class="top"><h1>${t}</h1><p class="lede">${s}</p></div><div class="list">${b||''}</div></div>`;
+const catMail=c=>c==='Action required'?need().map(asMail):REST.filter(m=>m.cat===c);
+function categories(){const l=catMail(S.cat),L=LEARN.filter(x=>x.c===S.cat);
+  return `<div class="cats"><div class="cl"><h1>Categories</h1>${CATS.map(c=>{const m=catMail(c);return `<button data-cat="${c}" aria-pressed="${c===S.cat}"><b>${c}</b><i>${m.length||''}</i><small>${m[0]?m[0].who+', '+m[0].subj:'Empty'}</small></button>`}).join('')}</div>
+  <div class="cr"><h2>${S.cat}</h2><div class="list" style="margin-top:12px">${l.map(m=>mrow(m,S.cat!=='Action required')).join('')||'<p class="lede" style="padding:0 16px">Nothing here right now</p>'}</div>
+  <div class="learn"><h3>Learned from you</h3>${L.length?`<ul>${L.map(x=>`<li>${x.t}<button class="btn sm" data-forget="${LEARN.indexOf(x)}">Forget</button></li>`).join('')}</ul>`:'<p class="lede">Move an email out of here and CatMail remembers it for next time</p>'}</div></div></div>`}
+const X=d=>((d-4+.5)/14*100)+'%';
+function followups(){
+  const days=`<div class="days">${Array.from({length:14},(_,i)=>i+4).map(d=>d===12?'<b>12</b>':`<span>${d}</span>`).join('')}</div>`;
+  const r=(e,t)=>`<button class="fu" data-fu="${e.id}" aria-pressed="${!narrow()&&S.fsel===e.id}"><span><span class="from"><b>${e.who}</b></span><span class="ask">${e.ask}</span><span class="sum">${e.sum}</span></span><span class="track">${t}</span></button>`;
+  const f=fol(),p=prom(),sel=find(S.fsel);
+  return `<div class="wrap enter"><div class="top"><h1>Follow-ups</h1><p class="lede">${f.length} ${f.length===1?'person owes':'people owe'} you a reply, and you owe ${p.length} ${p.length===1?'thing':'things'}</p></div>
+  ${f.length?`<div class="axis"><h2>Waiting on them</h2>${days}</div>${f.map(e=>r(e,`<span class="span" style="left:${X(e.from)};width:${(e.to-e.from)/14*100}%"></span><span class="pt" style="left:${X(e.from)}"></span><span class="pt nudge" style="left:${X(e.nudge)}"></span><span class="lab" style="left:${X(e.nudge)}">${e.lab}</span>`)).join('')}`:''}
+  ${p.length?`<div class="axis" style="padding-top:40px"><h2>You promised</h2>${days}</div>${p.map(e=>r(e,`<span class="pt due" style="left:${X(e.due)}"></span><span class="lab" style="left:${X(e.due)}">${e.lab}</span>`)).join('')}`:''}
+  <div class="key"><span><i class="pt"></i>You wrote</span><span><i class="pt nudge"></i>Best day to follow up</span><span><i class="pt due"></i>Your deadline</span></div>
+  ${sel&&!S.gone.has(sel.id)?`<div class="inlinepane" style="padding:32px 16px 0">${sheet(sel)}</div>`:''}</div>`}
+
+function render(keep){
+  const y=main.scrollTop;side();
+  const l=need();if(!l.find(e=>e.id===S.sel))S.sel=l[0]?.id;
+  const fl=[...fol(),...prom()];if(!fl.find(e=>e.id===S.fsel))S.fsel=fl[0]?.id;
+  const e=S.open&&find(S.open);
+  const V={inbox:()=>e?convo(e):inbox(),categories,followups,
+   all:()=>page('All mail',`${need().length+REST.length} emails, newest first`,[...need().map(asMail),...REST].sort((a,b)=>rank(a)-rank(b)).map(m=>mrow(m)).join('')),
+   sent:()=>page('Sent','Every email here was sent by you',SENT.map(m=>mrow(m)).join('')),
+   drafts:()=>page('Drafts','Written for you and waiting. None of these send on their own',[...need().filter(e=>e.d).map(e=>({...asMail(e),subj:'Re: '+e.subj,line:plain(S.edit[e.id]||text(e))})),...fol().map(e=>({id:e.id,who:e.who,org:e.org,subj:'Follow-up',line:plain(text(e)),time:e.lab.replace('Nudge ','For ')}))].map(m=>mrow(m)).join('')),
+   archive:()=>page('Archive','Finished conversations, still searchable',ARCH.map(m=>mrow(m)).join(''))};
+  main.innerHTML=V[S.view]();
+  const has=(S.view==='inbox'&&l.length)||(S.view==='followups'&&fl.length);
+  app.classList.toggle('wide',!has);
+  pane.innerHTML=has?sheet(cur()):'';
+  if(keep){main.scrollTop=y;main.querySelectorAll('.enter').forEach(n=>n.classList.remove('enter'))}else main.scrollTop=0}
+const rank=m=>/^\d/.test(m.time)?-(+m.time.replace(':','')):m.time==='Yesterday'?1:m.time==='Sunday'?2:3;
+const cur=()=>S.view==='followups'?find(S.fsel):find(S.open||S.sel);
+
+let tt;function toast(msg,undo){const t=$('#toast');t.innerHTML=`<span>${msg}</span>${undo?'<button>Undo</button>':''}`;t.classList.add('on');if(undo)t.querySelector('button').onclick=()=>{undo();t.classList.remove('on');render(true)};clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),6000)}
+function leave(e,msg){
+  const list=S.view==='followups'?[...fol(),...prom()]:need(),i=list.indexOf(e),nx=list[i+1]||list[i-1];
+  const go=()=>{S.gone.add(e.id);S.open=null;if(S.view==='followups')S.fsel=nx?.id;else S.sel=nx?.id;render(true)};
+  const r=main.querySelector(`[data-row="${e.id}"]`);if(r){r.classList.add('out');setTimeout(go,180)}else go();
+  toast(msg,()=>{S.gone.delete(e.id);if(S.view==='followups')S.fsel=e.id;else S.sel=e.id})}
+const ACT={
+  search(){$('#over').classList.add('on');$('#q').value='';results();$('#q').focus()},
+  theme(){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'},
+  back(){S.open=null;render()},open(){S.open=S.sel;render()},
+  edit(b){const d=b.closest('.sheet').querySelector('.draft');d.focus();const s=getSelection();s.selectAllChildren(d);s.collapseToEnd()},
+  send(){const e=cur();if(!e||!e.d||waits(e))return;leave(e,`${e.nudge?'Follow-up':'Reply'} to ${e.first} sent`)},
+  done(){const e=cur();leave(e,'Marked as done')},
+  pay(){toast('In the real app this opens Northgate’s own site in your browser')},
+  less(){const e=cur(),o=e.lvl;e.lvl=o==='urgent'?'important':'low';e.hot=0;S.open=null;S.sel=e.id;render();toast(`Emails like this from ${e.first} will rank lower`,()=>{e.lvl=o;e.hot=o==='urgent'})},
+  notme(){const e=cur();leave(e,`Moved out of Inbox. Similar emails from ${e.first} will stay out`)}};
+
+app.addEventListener('click',ev=>{
+  if(ev.target.id==='over')return closeS();
+  const b=ev.target.closest('button');if(!b){if(S.menu){S.menu=null;render(true)}return}
+  const d=b.dataset;
+  if(d.do)return ACT[d.do](b);
+  if(d.view){S.view=d.view;S.open=null;S.menu=null;return render()}
+  if(d.row){if(narrow()||S.sel===d.row){S.sel=d.row;S.open=d.row;return render()}S.sel=d.row;render(true);main.querySelector(`[data-row="${d.row}"]`)?.focus();return}
+  if(d.fu){S.fsel=d.fu;render(true);if(narrow())main.querySelector('.inlinepane')?.scrollIntoView({block:'nearest'});return}
+  if(d.pick!=null){const e=cur();S.pick[e.id]=+d.pick;delete S.edit[e.id];return render(true)}
+  if(d.tone){const e=cur();S.tone[e.id]=S.tone[e.id]===d.tone?'base':d.tone;delete S.edit[e.id];return render(true)}
+  if(d.cat){S.cat=d.cat;S.menu=null;return render(true)}
+  if(d.move){S.menu=S.menu===d.move?null:d.move;return render(true)}
+  if(d.to){const m=REST.find(x=>x.id===S.menu),o=m.cat,L=LEARN;S.menu=null;m.cat=d.to;LEARN=[...L,{c:d.to,t:`Emails like “${m.subj}” from ${m.who} go here`}];render(true);return toast(`Moved to ${d.to}. Similar emails from ${m.who} will go there too`,()=>{m.cat=o;LEARN=L})}
+  if(d.forget){LEARN=LEARN.filter((_,i)=>i!=d.forget);return render(true)}
+  if(d.unsure){S.gone.add(d.unsure);render(true);return toast(d.v==='1'?'Got it, emails like this will come to Inbox':'Got it, emails like this will stay out of Inbox',()=>S.gone.delete(d.unsure))}
+  if(d.q){$('#q').value=d.q;return results()}
+  if(d.goto){closeS();const n=need().find(e=>e.id===d.goto);if(n){S.view='inbox';S.sel=S.open=n.id}else{S.view='all';S.open=null}render()}
+});
+app.addEventListener('input',ev=>{
+  if(ev.target.id==='q')return results();
+  if(ev.target.classList.contains('draft')){const e=cur();S.edit[e.id]=ev.target.innerText;const s=ev.target.closest('.sheet').querySelector('[data-do=send]');if(s.disabled){s.disabled=false;s.textContent='Send reply'}}});
+const closeS=()=>$('#over').classList.remove('on');
+function results(){
+  const q=$('#q').value.trim().toLowerCase(),R=$('#res'),all=[...need().map(e=>({...asMail(e),reply:!!e.d})),...REST];
+  if(!q){R.innerHTML='<p>Try asking for</p>'+['Emails from my landlord','Unpaid invoices','The email about my university application',"Emails I haven't replied to"].map(s=>`<button class="sug" data-q="${s}">${s}</button>`).join('');return}
+  let hit,how;
+  if(/landlord/.test(q)){hit=all.filter(m=>m.who==='Marcus Bell');how='from Marcus Bell, your landlord'}
+  else if(/unpaid|owe|bill/.test(q)){hit=all.filter(m=>/unpaid/.test(m.line)||m.id==='energy');how='bills and invoices with no payment yet'}
+  else if(/repl/.test(q)){hit=all.filter(m=>m.reply);how='emails that asked you something and have no reply'}
+  else if(/application/.test(q)){hit=all.filter(m=>/application/i.test(m.subj+m.line));how='university, about an application'}
+  else{const w=q.split(/\s+/).filter(x=>x.length>2&&!/^(the|find|show|from|email|emails|about|mail)$/.test(x));hit=w.length?all.filter(m=>w.some(x=>(m.who+m.subj+m.line+m.cat).toLowerCase().includes(x))):[];how=w.join(', ')||q}
+  R.innerHTML=`<p>Looking for <b>${esc(how)}</b></p>`+(hit.map(m=>`<button class="m" data-goto="${m.id}">${av(m.who,m.org,'s')}<span class="w">${m.who}</span><span class="t"><b>${m.subj}</b>&ensp;${m.line}</span><span class="r">${m.time}</span></button>`).join('')||'<p>Nothing matches. Try a name or a company</p>')}
+document.addEventListener('keydown',ev=>{
+  const k=ev.key,mod=ev.ctrlKey||ev.metaKey;
+  if(mod&&k.toLowerCase()==='k'){ev.preventDefault();return ACT.search()}
+  if(k==='Escape'){if($('#over').classList.contains('on'))return closeS();if(document.activeElement.isContentEditable)return document.activeElement.blur();if(S.open)return ACT.back()}
+  if(mod&&k==='Enter'){if(S.view==='inbox'||S.view==='followups')ACT.send();return}
+  if(document.activeElement.isContentEditable||document.activeElement.tagName==='INPUT')return;
+  if(S.view==='inbox'&&!S.open&&(k==='ArrowDown'||k==='ArrowUp'||k==='j'||k==='k')){ev.preventDefault();const G=['urgent','important','low'],l=[...need()].sort((a,b)=>G.indexOf(a.lvl)-G.indexOf(b.lvl)),i=l.findIndex(e=>e.id===S.sel)+(k==='ArrowDown'||k==='j'?1:-1);if(l[i]){S.sel=l[i].id;render(true);const r=main.querySelector(`[data-row="${S.sel}"]`);r.focus({preventScroll:true});r.scrollIntoView({block:'nearest'})}}});
+if(!document.documentElement.dataset.theme)document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+let wasN=narrow();addEventListener('resize',()=>{if(narrow()!==wasN){wasN=narrow();render(true)}});
+/*START*/
+render();
+</script>
+</body>
+</html>

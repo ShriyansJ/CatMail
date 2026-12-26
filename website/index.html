@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CatMail, a free inbox that shows only the emails that need you</title>
+<meta name="description" content="CatMail is a free email app for Windows. An AI on your own computer reads your mail, puts what matters in order and drafts your replies. Nothing sends until you press Send.">
+<meta name="theme-color" content="#f8f8f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141415" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top">
+  <a class="logo" href="#top"><img src="icon.svg" width="28" height="28" alt="">CatMail</a>
+  <nav aria-label="On this page"><a href="#drafts">Replies</a><a href="#computer">Your computer</a><a href="#privacy">Privacy</a></nav>
+  <a class="btn small" href="#download">Download</a>
+</header>
+
+<main id="main">
+<section class="story" id="top" aria-label="How CatMail sorts your mail">
+  <div class="hold">
+    <div class="says">
+      <div class="say" data-say="0">
+        <h1>Only the emails that need you</h1>
+        <p>CatMail is a free email app for Windows. An AI on your own computer reads your mail, puts what matters in order and drafts your replies.</p>
+        <div class="acts"><a class="btn pri" data-get href="download/CatMail-for-Windows.zip" download>Download for Windows</a><a class="btn" href="#drafts">See how it replies</a></div>
+      </div>
+      <div class="say" data-say="1">
+        <h2>17 only tell you something</h2>
+        <p>Receipts, parcels, sales, newsletters. CatMail files them under the right name, where you can find them when you want them.</p>
+      </div>
+      <div class="say" data-say="2">
+        <h2>8 need something from you</h2>
+        <p>Those become your inbox. Each one says what to do and why it’s there, with the most pressing at the top.</p>
+      </div>
+    </div>
+    <div class="stage"><div class="desk" id="desk">
+      <ol class="rows" id="rows"></ol>
+      <div class="piles" id="piles" aria-hidden="true"></div>
+      <div class="mail" id="mail" aria-hidden="true"></div>
+    </div></div>
+    <p class="cue" id="cue">Scroll to sort the pile</p>
+  </div>
+</section>
+
+<section class="wide" aria-labelledby="app-h">
+  <div class="head"><h2 id="app-h">An inbox written as things to do</h2>
+  <p>“Re: Supervision this week” becomes “Tell Amara if Monday at 2 pm works”. The bigger the line, the sooner it matters.</p></div>
+  <picture><source srcset="img/inbox-dark.webp" media="(prefers-color-scheme: dark)"><img class="window" src="img/inbox-light.webp" width="1440" height="900" loading="lazy" alt="The CatMail window. The inbox says 8 emails need you, with a reply to Amara drafted on the right."></picture>
+  <p class="note">The real app, showing its made-up sample emails. You can look around with those before connecting your own.</p>
+</section>
+
+<section class="split" id="drafts" aria-labelledby="dr-h">
+  <div class="txt">
+    <h2 id="dr-h">It writes the reply and leaves the decisions to you</h2>
+    <p>CatMail learns how you write from emails you’ve sent. When the answer is somewhere in your mail, it fills it in and says where it found it. When only you can know, it leaves a gap and asks.</p>
+    <p>Try it. Pick an answer on the card.</p>
+    <p class="quiet">CatMail has no way to send without you. Every email waits for you to press Send, and then you have 8 seconds to undo.</p>
+  </div>
+  <div class="card" id="demo">
+    <div class="card-top"><b>Reply to Amara</b><span>Demo</span></div>
+    <ol class="qs">
+      <li><i>1</i><div><b>Can you make Monday at 2 pm?</b><div class="picks" role="group" aria-label="Can you make Monday at 2 pm?"><button class="btn small" aria-pressed="false" data-pick="Monday at 2 works for me.">Yes</button><button class="btn small" aria-pressed="false" data-pick="I can’t do Monday, would Tuesday work instead?">Ask for Tuesday</button></div></div></li>
+      <li><i>2</i><div><b>Which section to spend the time on?</b><span>The methods section, from your email on 22 Dec</span></div></li>
+    </ol>
+    <div class="letter" aria-live="polite"><p>Hi Amara,</p><p>Thanks for reading it so quickly. <span class="gap" id="gap">Can you make Monday at 2 pm</span> <mark>I’d like to spend the time on the methods section<sup>2</sup></mark>, as that’s the part I’m least sure about.</p><p>Thanks,<br>Sam</p></div>
+    <div class="card-end"><button class="btn pri" id="send" disabled>Pick an answer to send</button><span id="sent" role="status"></span></div>
+  </div>
+</section>
+
+<section class="split flip" id="computer" aria-labelledby="pc-h">
+  <div class="txt">
+    <h2 id="pc-h">Free, because the AI runs on your computer</h2>
+    <p>Most AI email apps rent an AI and charge you for it every month. CatMail downloads one instead. The first time you open it, it checks your computer and suggests the best one that will run well.</p>
+    <p class="quiet">On our test laptop from 2022, with 16 GB of memory and no graphics card, sorting takes about 5 seconds for a newsletter and 20 for an email that needs you. A reply takes 20 to 45 seconds, and everything is slower while the computer is busy. It works in the background, so you don’t sit and wait.</p>
+  </div>
+  <div class="card" id="pc">
+    <div class="card-top"><b id="pc-q">What does your computer have?</b></div>
+    <div class="seg" role="group" aria-labelledby="pc-q"><button data-pc="8">8 GB</button><button data-pc="16" aria-pressed="true">16 GB</button><button data-pc="32">32 GB</button><button data-pc="card">Gaming PC</button></div>
+    <p class="hint" id="pc-hint"></p>
+    <ul class="models" id="models"></ul>
+  </div>
+</section>
+
+<section class="split" id="privacy" aria-labelledby="pr-h">
+  <div class="txt">
+    <h2 id="pr-h">Your emails stay with you</h2>
+    <p>There’s no CatMail account and no CatMail server. The app keeps your mail encrypted on your computer, locked to your Windows sign-in.</p>
+    <p>Pictures in emails stay hidden until you ask for them, because they can tell the sender you opened it.</p>
+  </div>
+  <table class="who">
+    <caption>Who sees what</caption>
+    <tbody>
+      <tr><th scope="row">Gmail or Outlook</th><td>Your mail, the same as today</td></tr>
+      <tr><th scope="row">GitHub and Hugging Face</th><td>That someone downloaded an AI model, once</td></tr>
+      <tr><th scope="row">The makers of CatMail</th><td>Nothing</td></tr>
+      <tr><th scope="row">Anthropic</th><td>Nothing, unless you switch to Claude, which is optional and paid</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="get" id="download" aria-labelledby="get-h">
+  <div class="head"><h2 id="get-h">Download CatMail</h2>
+  <p>For 64-bit Windows 10 or 11. Free, with no account.</p></div>
+  <ol class="steps">
+    <li><b>Download and unzip</b><p>Right-click the zip and choose Extract All.</p><a class="btn pri" data-get href="download/CatMail-for-Windows.zip" download>Download for Windows</a><p class="meta" id="size"><!--size-->Version 0.1.0, 42 MB<br>SHA-256 07fd9d0c7e0c36831133bf61ed0e86cbadbf91ca7331e1e509b31e2972711f48<!--/size--></p></li>
+    <li><b>Open Start CatMail</b><p>Windows may warn you, because CatMail is new and isn’t signed by a company. Choose More info, then Run anyway.</p></li>
+    <li><b>Pick the AI it suggests</b><p>It downloads once, 1 to 14 GB depending on your computer. You can look around while you wait.</p></li>
+  </ol>
+  <div class="know">
+    <h3>Good to know first</h3>
+    <ul>
+      <li>This is an early version. It has been tested with stand-in mailboxes, but not yet with real Gmail and Outlook accounts.</li>
+      <li>Gmail has you create your own free Google key, which takes a few minutes. Outlook needs a free Microsoft Azure account. CatMail shows you each step.</li>
+      <li>You can’t attach files to emails you write yet.</li>
+      <li>The AI makes mistakes. Emails it isn’t sure about are listed at the bottom of your inbox, so you can check them.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer>
+  <a class="logo" href="#top"><img src="icon.svg" width="28" height="28" alt="">CatMail</a>
+  <p>The AI models are Gemma by Google and Qwen by Alibaba, run with <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a>. Design rules from <a href="https://github.com/heydamir/unslop">unslop</a> by Damir Sokolovsky, CC BY 4.0. The people and companies in the emails on this page are made up.</p>
+</footer>
+<script src="site.js" type="module"></script>
+</body>
+</html>

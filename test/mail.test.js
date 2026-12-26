@@ -1,0 +1,15 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { htmlToText, ownText, parseAddresses, buildMime, reSubject } from '../server/mail.js';
+import { fixDraft } from '../server/ai.js'; import { sample } from '../server/sample.js'; import { parseDue } from '../server/engine.js';
+test('html becomes readable text without scripts or styles', () => { assert.equal(htmlToText('<head><style>a{}</style></head><script>x()</script><p>Hi&nbsp;Sam &amp; co</p><p>Line<br>two &#163;5</p>'), 'Hi Sam & co\n\nLine\ntwo £5'); });
+test('quoted conversation is removed, but a mail that is only a quote is kept', () => { assert.equal(ownText('Yes please\n\nOn Mon, 4 Jan 2027 at 10:00, Ann <a@b.c> wrote:\n> old'), 'Yes please'); assert.equal(ownText('> only quote'), '> only quote'); });
+test('addresses with commas and quotes', () => { assert.deepEqual(parseAddresses('"Bell, Marcus" <M@x.com>, ann@x.com'), [{ name: 'Bell, Marcus', email: 'm@x.com' }, { name: 'ann', email: 'ann@x.com' }]); });
+test('headers cannot be injected through subject or name', () => { const m = buildMime({ from: { name: 'A\r\nBcc: evil@x.com', email: 'a@x.com' }, to: [{ name: 'B', email: 'b@x.com' }], subject: 'Hi\r\nBcc: evil@x.com', text: 'Café' }); assert.ok(!/^Bcc:/m.test(m)); assert.match(m, /Q2Fmw6k=/); });
+test('long unicode subjects are encoded', () => { const m = buildMime({ from: { name: 'A', email: 'a@x.com' }, to: [{ name: 'B', email: 'b@x.com' }], subject: 'Žluťoučký kůň '.repeat(6), text: 'x' }); assert.ok(m.split('\r\n').every(l => l.length < 79)); });
+test('re is added once', () => { assert.equal(reSubject('RE: a'), 'RE: a'); assert.equal(reSubject('a'), 'Re: a'); });
+test('draft markers are checked', () => {
+  const o = [{ label: 'a', text: 'a' }, { label: 'b', text: 'b' }], q = (answer, options = []) => ({ quote: '', question: 'q', answer, source: null, options });
+  assert.ok(fixDraft({ questions: [q(null, o), q('x')], body: '{{1}} [[2|x]]', voice: '' })); assert.equal(fixDraft({ questions: [q(null, o)], body: 'I will come', voice: '' }), null); assert.equal(fixDraft({ questions: [q('x')], body: '{{2}}', voice: '' }), null); assert.equal(fixDraft({ questions: [q('x')], body: '{{1}}', voice: '' }), null); });
+test('every sample draft is well formed at any time of day', () => { for (const h of [0, 9, 23]) { const s = sample(new Date(2027, 0, 12, h, 5)); for (const t of Object.values(s.tones)) for (const d of Object.values(t)) assert.ok(fixDraft(structuredClone(d)), d.body); assert.ok(s.msgs.every(m => m.ts <= +new Date(2027, 0, 12, h, 6))); } });
+test('due dates', () => { assert.equal(new Date(parseDue('2027-01-12T18:00')).getHours(), 18); assert.equal(parseDue('soon'), null); });
+test('addresses with brackets and escaped quotes in the name', () => { assert.deepEqual(parseAddresses(String.raw`"<b>Ann</b>" <ann@x.com>, "Al \"Ace\", Jr" <al@x.com>, Bo Li <bo@x.com>`), [{ name: '<b>Ann</b>', email: 'ann@x.com' }, { name: 'Al "Ace", Jr', email: 'al@x.com' }, { name: 'Bo Li', email: 'bo@x.com' }]); });

@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { start, wait } from './setup.js'; import { launch, open, h1 } from './window.js';
+test('small windows', async t => {
+  const T = await start({ connect: false, key: false }), B = await launch(); t.after(async () => { await B.close(); T.stop(); }); await T.ok('/api/sample', {});
+  for (const [w, hh] of [[1024, 720], [760, 800], [400, 800]]) await t.test(`${w} wide`, async () => { const p = await open(T, B, { width: w, height: hh }, 'dark'); await p.shot(`20-${w}-inbox`); const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#main').scrollWidth <= document.querySelector('#main').clientWidth);
+    for (const v of ['all', 'categories', 'followups', 'inbox']) { await p.click(`.nav [data-view=${v}]`); assert.ok(await fits(), v); await p.shot(`20-${w}-${v}`); } assert.ok(await p.locator('.row .ask').first().evaluate(e => e.offsetWidth) >= 200, 'the inbox text is squashed'); await p.click('.row >> nth=0'); await p.waitForSelector('.inlinepane .draft'); assert.ok(await fits(), 'email'); await p.shot(`21-${w}-email`); if (w < 820) { await p.click('[data-do=side]'); assert.equal(await p.locator('#side').evaluate(e => e.offsetWidth), 240); await p.shot(`22-${w}-side`); } assert.deepEqual(p.bad, []); });
+});

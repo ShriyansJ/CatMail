@@ -1,0 +1,10 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { start, wait } from './setup.js'; import { launch, open, h1 } from './window.js';
+test('a connected account, with hostile email', async t => {
+  const evil = '<img src=x onerror="window.pwned=1"><script>window.pwned=1</script>';
+  const T = await start({ connect: M => { M.add('a1', 't1', `"${evil.replace(/"/g, "'")}" <ann@x.com>`, evil, 'Can you come? ' + evil + ' https://example.com/a"onmouseover="x', {}); M.add('h1', 't2', 'Shop <s@x.com>', 'Layout', '', { html: evil + '<p style="color:red">Hello</p><img src="' + M.url + '/tracker.gif">' }); M.triage = e => ({ ask: evil, why: evil, summary: evil, needs: e.id === 'a1' }); } }), B = await launch(); t.after(async () => { await B.close(); T.stop(); });
+  const p = await open(T, B);
+  await p.click('#pane [data-mail]'); await p.waitForSelector('.msg'); await p.click('[data-view=all]'); await p.click('[data-mail=t2]'); await p.click('[data-orig=h1]'); await p.frameLocator('.orig').locator('p').waitFor(); await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => window.pwned), undefined); assert.equal(await p.frameLocator('.orig').locator('p').evaluate(() => window.pwned), undefined); assert.equal(T.M.hits, 0, 'the tracking picture was loaded');
+  await t.test('sending for real after a pick', async () => { await p.click('[data-view=inbox]'); await p.click('#pane [data-pick="0"]'); await p.click('#pane [data-do=send]:enabled'); for (let i = 0; i < 40 && T.M.sent.length < 1; i++) await wait(100); assert.equal(T.M.sent.length, 1); assert.match(Buffer.from(T.M.sent[0].mime.split('\r\n\r\n')[1], 'base64').toString(), /I can come\./); });
+  await t.test('writing a new email, closing keeps it', async () => { await p.click('[data-do=write]'); await p.fill('#w-to', 'bob@x.com'); await p.fill('#w-text', 'Draft me'); await p.keyboard.press('Escape'); await p.click('[data-view=drafts]'); await p.click('[data-mine]'); assert.equal(await p.inputValue('#w-text'), 'Draft me'); await p.click('[data-do=post]'); for (let i = 0; i < 40 && T.M.sent.length < 2; i++) await wait(100); assert.equal(T.M.sent.length, 2); });
+});
