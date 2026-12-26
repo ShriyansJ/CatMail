@@ -5,7 +5,7 @@ import { Local } from './local.js';
 import { sample } from './sample.js';
 import * as google from './google.js';
 import * as microsoft from './microsoft.js';
-import { call, HttpError, ownText, pool, reSubject, validEmail } from './mail.js';
+import { Pace, call, HttpError, ownText, pool, reSubject, validEmail } from './mail.js';
 
 const DAY = 864e5, PROVIDERS = { google, microsoft };
 const pad = n => String(n).padStart(2, '0');
@@ -132,7 +132,8 @@ export class Engine {
       return b.renewing;
     };
     return async (url, opt = {}) => {
-      const go = () => call(url, { ...opt, headers: { ...opt.headers, authorization: 'Bearer ' + b.acct.tokens.access } });
+      // Only reading waits its turn. Sending and archiving go straight out.
+      const read = !opt.method || opt.method === 'GET', go = () => call(url, { ...opt, ...(read && b.acct.type === 'google' ? { pace: b.pace ??= new Pace() } : {}), headers: { ...opt.headers, authorization: 'Bearer ' + b.acct.tokens.access } });
       if (b.acct.tokens.exp < Date.now() + 60000) await renew();
       try { return await go(); } catch (e) { if (!(e instanceof HttpError && e.status === 401)) throw e; await renew(); return go(); }
     };
@@ -153,26 +154,34 @@ export class Engine {
   async run(id = this.settings.active) {
     const b = this.boxes.get(id); if (!b || b.acct.type === 'sample') return;
     if (b.running) { b.again = true; return b.running; }
-    b.running = (async () => { do { b.again = false; await this.sync(b); await this.think(b); } while (b.again && this.boxes.has(id)); })()
+    b.running = (async () => { do { b.again = false; await (b.acct.cursor ? this.sync(b) : this.first(b)); await this.think(b); } while (b.again && this.boxes.has(id)); })()
       .catch(e => { console.error('background', e.message); }).finally(() => { b.running = null; b.status = { ...b.status, phase: 'idle' }; this.notify(); });
     return b.running;
   }
+  // The first download takes minutes, so the newest emails are sorted while older ones still arrive. Replies wait until everything is here.
+  async first(b) {
+    let going = true; const s = this.sync(b).finally(() => { going = false; }); s.catch(() => {});
+    while (going) { const n = b.msgs.size; if (n) await this.think(b, false); if (going && b.msgs.size === n) await Promise.race([s.catch(() => {}), new Promise(k => setTimeout(k, 1000))]); }
+    await s;
+  }
   async sync(b) {
-    let last = 0; b.status = { phase: 'sync', at: b.status.at }; this.notify();
+    let last = 0; b.status = { phase: 'sync', at: b.status.at }; this.notify(); const tell = o => { b.status = { ...b.status, ...o }; if (Date.now() - last > 700 || o.wait) { last = Date.now(); this.notify(); } };
+    if (b.acct.type === 'google') (b.pace ??= new Pace()).onWait = () => tell({ wait: true });
     try {
-      const r = await PROVIDERS[b.acct.type].sync(this.api(b), b.acct.cursor, { onProgress: (done, total) => { b.status = { ...b.status, done, total }; if (Date.now() - last > 700) { last = Date.now(); this.notify(); } } });
+      const r = await PROVIDERS[b.acct.type].sync(this.api(b), b.acct.cursor, { onProgress: (got, of) => tell({ got, of, wait: false }), have: id => b.msgs.has(id), start: b.acct.start, onStart: start => this.touch(b, { start }),
+        onBatch: l => { if (!this.boxes.has(b.acct.id)) throw new UserError('Disconnected'); this.vault.tx(() => { for (const m of l) b.msgs.set(m.id, m); }); b.dirty = true; this.notify(); } });
       if (!this.boxes.has(b.acct.id)) return;
       this.vault.tx(() => {
         for (const m of r.messages) b.msgs.set(m.id, m);
         for (const { id, f } of r.flags) { const m = b.msgs.get(id); if (m) b.msgs.set(id, { ...m, f }); }
         for (const id of r.removed) for (const k of ['msgs', 'ai', 'sent', 'drafts']) if (b[k].has(id)) b[k].delete(id);
       });
-      b.dirty = true; this.touch(b, { cursor: r.cursor }); b.status = { phase: 'sync', at: Date.now() };
+      b.dirty = true; this.touch(b, { cursor: r.cursor, start: null }); b.status = { phase: 'sync', at: Date.now() };
     } catch (e) { b.status = { phase: 'idle', at: b.status.at, error: e instanceof UserError ? e.message : 'Could not check for new mail. Trying again soon' }; throw e; } finally { this.notify(); }
   }
   slim(b, m, n = 6000) { return { id: m.id, sent_at: when(m.ts), from: `${m.from.name} <${m.from.email}>`, to: m.to.map(a => a.email).slice(0, 8), ...(m.replyTo.length && m.replyTo[0].email !== m.from.email ? { replies_go_to: m.replyTo[0].email } : {}), subject: m.subject, bulk_mail: m.list, attachments: m.att.map(a => a.name), text: clip(ownText(m.text), n) }; }
   ctx(b) { return { now: when(Date.now()), person: `${this.settings.name || b.acct.name} <${b.acct.email}>` }; }
-  async think(b) {
+  async think(b, write = true) {
     if (!this.ai.ready) return;
     b.status = { ...b.status, phase: 'think' };
     const guard = async fn => { try { await fn(); this.aiError = null; return true; } catch (e) { const x = this.ai.explain(e); if (x.code === 'refusal' || x.code === 'output') return true; this.aiError = { code: x.code, message: x.message }; this.notify(); return false; } };
@@ -202,6 +211,7 @@ export class Engine {
       if (ok) tried(g.map(t => t.last.id));
       step(g.length);
     });
+    if (!write) return;
     if (ok) ok = await guard(() => this.learnStyle(b));
     if (!ok) return;
     const todo = [...b.threads().values()].filter(t => b.verdict(t) === 'needs' && b.ai.get(t.lastIn.id)?.kind === 'reply' && !b.drafts.has(t.lastIn.id) && !bad('d' + t.lastIn.id)).map(t => [t, 'base']).slice(0, 20);

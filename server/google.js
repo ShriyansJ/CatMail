@@ -42,19 +42,20 @@ export function normalize(m) {
 }
 const one = (get, id) => get(`${API}/messages/${id}?format=full`).then(r => r.json()).then(normalize).catch(e => { if (e instanceof HttpError && e.status === 404) return null; throw e; });
 
-export async function sync(get, cursor, { days = 60, max = 800, onProgress = () => {} } = {}) {
+// The first time, emails are handed over in small batches, newest first, and ones already saved are skipped. So a stop halfway loses nothing.
+export async function sync(get, cursor, { days = 60, max = 800, onProgress = () => {}, onBatch = () => {}, have = () => false, start = null, onStart = () => {} } = {}) {
   if (cursor) {
-    try { return await changes(get, cursor); } catch (e) { if (!(e instanceof HttpError && e.status === 404)) throw e; }
+    try { return await changes(get, cursor); } catch (e) { if (!(e instanceof HttpError && e.status === 404)) throw e; have = () => false; start = null; }
   }
-  const next = (await (await get(`${API}/profile`)).json()).historyId;
+  const next = start || (await (await get(`${API}/profile`)).json()).historyId; if (!start) onStart(next);
   const ids = []; let page = '';
   do {
     const r = await (await get(`${API}/messages?maxResults=250&q=${encodeURIComponent(`newer_than:${days}d -in:chats -in:drafts`)}${page && '&pageToken=' + page}`)).json();
     ids.push(...(r.messages || []).map(m => m.id)); page = r.nextPageToken || '';
   } while (page && ids.length < max);
-  let done = 0; const want = ids.slice(0, max);
-  const messages = (await pool(want, 8, async id => { const m = await one(get, id); onProgress(++done, want.length); return m; })).filter(Boolean);
-  return { messages, removed: [], flags: [], cursor: next, full: true };
+  const want = ids.slice(0, max), left = want.filter(id => !have(id)); let done = want.length - left.length; onProgress(done, want.length);
+  for (let i = 0; i < left.length; i += 25) onBatch((await pool(left.slice(i, i + 25), 6, async id => { const m = await one(get, id); onProgress(++done, want.length); return m; })).filter(Boolean));
+  return { messages: [], removed: [], flags: [], cursor: next, full: true };
 }
 async function changes(get, start) {
   const add = new Set(), gone = new Set(), lab = new Map(); let page = '', cursor = start;

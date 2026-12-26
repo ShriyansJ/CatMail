@@ -60,12 +60,24 @@ export const reSubject = s => /^\s*re:/i.test(s) ? s : `Re: ${s}`;
 
 // Requests with patience: waits when a provider says to slow down.
 export class HttpError extends Error { constructor(status, body, url) { super(`${status} from ${new URL(url).host}: ${String(body).slice(0, 300)}`); this.status = status; this.body = body; } }
-export async function call(url, opts = {}, tries = 4) {
-  for (let i = 0; ; i++) {
+// Keeps reading mail under the provider's limit per minute. Google allows about 300 emails a minute for one person.
+export class Pace {
+  constructor({ gap = Number(process.env.CATMAIL_PACE) || 280, hold = Number(process.env.CATMAIL_HOLD) || 15000 } = {}) { this.gap = this.base = gap; this.hold = hold; this.at = 0; this.told = 0; this.onWait = null; }
+  async turn() { for (;;) { const now = Date.now(), d = this.at - now; if (d <= 0) { this.at = now + this.gap; return; } await new Promise(k => setTimeout(k, d)); } }
+  // Told to slow down: everyone waits, a little longer each time, and the pace after that is calmer. Requests that were already on their way count as one warning.
+  slow(n, after, sent) { if (sent < this.told) return; this.told = Date.now(); const until = Date.now() + Math.max(after * 1000, Math.min(4, n) * this.hold); if (until > this.at) this.at = until; this.gap = Math.min(this.gap * 1.3, 1500); this.onWait?.(); }
+  // Every email that arrives brings the pace back a little.
+  fine() { this.gap = Math.max(this.base, this.gap * .99); }
+}
+export async function call(url, { pace, ...opts } = {}, tries = 4) {
+  for (let i = 0, held = 0; ; i++) {
+    if (pace) await pace.turn(); const sent = Date.now();
     const r = await fetch(url, { signal: AbortSignal.timeout(30000), ...opts });
-    if (r.ok) return r;
+    if (r.ok) { pace?.fine(); return r; }
     const body = await r.text();
-    const slow = r.status === 429 || r.status >= 500 || (r.status === 403 && /rateLimitExceeded/i.test(body));
+    const full = r.status === 429 || (r.status === 403 && /rateLimitExceeded|quota exceeded/i.test(body)), slow = full || r.status >= 500;
+    // Being over the limit is not an error when reading, only a reason to wait.
+    if (full && pace && held < 12) { pace.slow(++held, Number(r.headers.get('retry-after')) || 0, sent); i--; continue; }
     // A send that failed on the server's side may still have gone out, so only reads are retried after a 5xx.
     if (!slow || i >= tries - 1 || (r.status >= 500 && opts.method && opts.method !== 'GET')) throw new HttpError(r.status, body, url);
     await new Promise(k => setTimeout(k, Math.min(30, Number(r.headers.get('retry-after')) || 2 ** i) * 1000));

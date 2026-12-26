@@ -21,6 +21,7 @@ export async function mock() {
       if (p === '/g/profile') return J({ historyId: String(M.hid) });
       if (p === '/g/messages') return J({ messages: [...M.mail.keys()].map(id => ({ id })) });
       if (p === '/g/history') return J({ history: M.history.splice(0), historyId: String(++M.hid) });
+      if (M.quota && /^\/g\/messages\/[^/]+$/.test(p) && q.method === 'GET') { const now = Date.now(); M.reads = (M.reads || []).filter(x => now - x < M.quota.ms); if (M.reads.length >= M.quota.n) { M.refused = (M.refused || 0) + 1; return J({ error: { code: 403, message: "Quota exceeded for quota metric 'Total Query Cost'", errors: [{ reason: 'rateLimitExceeded' }] } }, 403); } M.reads.push(now); M.got = (M.got || 0) + 1; }
       if (p === '/g/messages/batchModify') { M.mod.push(JSON.parse(b)); return J({}); }
       if (p === '/g/messages/send') { M.sent.push({ ...JSON.parse(b), mime: Buffer.from(JSON.parse(b).raw, 'base64url').toString() }); return J({ id: 'x' }); }
       if (p.includes('/attachments/')) return J({ data: b64('%PDF-') });

@@ -96,19 +96,19 @@ const LIVE = () => innerWidth - (slim() ? 64 : 240) - 436 >= 520;
 const slim = () => innerWidth <= 820 ? !S.wide : X?.settings.side === false;
 function side() {
   const n = [['inbox', 'Inbox', X.inbox.length], ['all', 'All mail'], ['categories', 'Categories'], ['followups', 'Follow-ups', X.follow.length + X.promises.length], ['sent', 'Sent'], ['drafts', 'Drafts', drafts().length], ['archive', 'Archive']], open = !slim();
-  return h`<div class="brand"><span>CatMail</span><button class="ib" data-do="side" aria-expanded="${open}" aria-label="${open ? 'Shrink sidebar' : 'Expand sidebar'}" title="${open ? 'Shrink' : 'Expand'} sidebar, Ctrl B">${ic('side')}</button></div>
+  return h`<div class="brand"><span><img src="/icon.svg" width="24" height="24" alt="">CatMail</span><button class="ib" data-do="side" aria-expanded="${open}" aria-label="${open ? 'Shrink sidebar' : 'Expand sidebar'}" title="${open ? 'Shrink' : 'Expand'} sidebar, Ctrl B">${ic('side')}</button></div>
   <nav class="nav" aria-label="Main">${n.map(([k, l, c]) => h`<button data-view="${k}" title="${open ? '' : l}" aria-label="${l}${c ? ', ' + c : ''}" class="${c ? 'has' : ''}" ${S.view === k ? new Raw('aria-current="page"') : ''}>${ic(k)}<span>${l}</span>${c ? h`<i>${c}</i>` : ''}</button>`)}</nav>
   <div class="foot">${box().type === 'sample' ? h`<p class="sample">These emails are made up. Connect your own from your picture, top right</p>` : ''}</div>`;
 }
 const myName = () => X.settings.name || box()?.name || 'You', myPic = () => X.settings.picture || box()?.picture;
 function status() {
   const s = X.status || {}; if (box().type === 'sample') return 'Sample emails';
-  if (s.phase === 'sync') return s.total ? `Getting mail, ${s.done} of ${s.total}` : 'Checking for mail'; if (s.phase === 'think') return s.total && s.done < s.total ? `Sorting, ${s.done} of ${s.total}` : 'Writing drafts';
+  if (s.of && s.phase !== 'idle') return `${s.wait ? 'Waiting for Google' : 'Getting mail'}, ${s.got} of ${s.of}`; if (s.phase === 'sync') return 'Checking for mail'; if (s.phase === 'think') return s.total && s.done < s.total ? `Sorting, ${s.done} of ${s.total}` : 'Writing drafts';
   return s.error ? 'Not up to date' : s.at ? `Checked ${Date.now() - s.at < 90000 ? 'just now' : clock(s.at)}` : 'Check for mail';
 }
 function topbar() {
   const face = h`<button class="face" data-do="menu" aria-expanded="${S.pop}" aria-label="Your profile and settings" title="Profile and settings">${av(myName(), 0, '', myPic())}</button>`;
-  if (!box()) return h`<b class="brand" style="padding:0"><span>CatMail</span></b><span class="gap"></span>${face}`;
+  if (!box()) return h`<b class="brand" style="padding:0"><span><img src="/icon.svg" width="24" height="24" alt="">CatMail</span></b><span class="gap"></span>${face}`;
   return h`<button class="find" data-do="find">${ic('search')}<span>Search</span><kbd>Ctrl K</kbd></button><span class="gap"></span><button class="when sync" data-do="check" title="${X.status?.error || 'Check for new mail'}">${status()}</button><button class="btn sm new" data-do="write" aria-label="New email">${ic('drafts')}<span>New email</span></button>${face}`;
 }
 const accountRow = (a, on) => h`<button class="acct" data-switch="${a.id}" ${on ? new Raw('aria-current="true"') : ''}>${av(a.name, 0, '', a.picture)}<div><b>${a.email}</b><small class="${a.error ? 'bad' : ''}">${a.error ? 'Needs you to sign in again' : a.type === 'google' ? 'Gmail' : 'Outlook'}</small></div>${on ? ic('todo') : ''}</button>`;
@@ -136,7 +136,7 @@ function banner() {
 }
 function inbox() {
   const l = X.inbox, u = X.unsure, busy = X.status?.phase !== 'idle' && X.status, rest = X.mail.filter(m => !m.needs).length - u.length;
-  if (!l.length && !u.length) return h`<div class="wrap">${banner()}<div class="empty"><h1>${busy && !X.total ? 'Getting your mail' : busy?.phase === 'think' ? 'Sorting your mail' : !X.ai.source && box().type !== 'sample' ? 'Your inbox isn’t sorted yet' : 'Nothing needs you'}</h1><p class="lede">${busy ? 'The first time takes a few minutes. You can leave this open' : h`Emails that need a reply or a decision show up here. Everything else is in <button class="link" data-view="all">All mail</button>`}</p></div></div>`;
+  if (!l.length && !u.length) return h`<div class="wrap">${banner()}<div class="empty"><h1>${busy && (!X.total || busy.of) ? 'Getting your mail' : X.status?.error && !X.total ? 'Your mail isn’t here yet' : busy?.phase === 'think' ? 'Sorting your mail' : !X.ai.source && box().type !== 'sample' ? 'Your inbox isn’t sorted yet' : 'Nothing needs you'}</h1><p class="lede">${busy?.of ? h`${busy.got} of ${busy.of} emails so far. Google limits how fast apps can read mail, so the first time takes a few minutes. They show up in <button class="link" data-view="all">All mail</button> as they arrive` : busy ? 'The first time takes a few minutes. You can leave this open' : X.status?.error && !X.total ? 'CatMail keeps trying by itself' : h`Emails that need a reply or a decision show up here. Everything else is in <button class="link" data-view="all">All mail</button>`}</p></div></div>`;
   return h`<div class="wrap">${banner()}<div class="head"><h1>${l.length} ${l.length === 1 ? 'email needs' : 'emails need'} you</h1><p class="lede"><button class="link" data-view="categories">${rest} others are sorted</button>${u.length ? `, and ${u.length} at the bottom ${u.length === 1 ? 'needs' : 'need'} a second look` : ''}</p></div>
   ${[['urgent', 'Urgent'], ['important', 'Important'], ['low', 'Low priority']].map(([k, t]) => { const r = l.filter(e => e.lvl === k); return r.length ? h`<section class="grp"><h2>${t}<span>${r.length}</span></h2>${r.map(row)}</section>` : ''; })}
   ${u.length ? h`<section class="grp"><h2>Not sure about these<span>${u.length}</span></h2>${u.map(e => h`<div class="unsure">${av(e.who, e.org)}<div><span class="from"><b>${e.who}</b>&ensp;<button class="link" data-mail="${e.tid}">${e.subj}</button></span><p>${e.why}</p></div><div class="pair" style="flex:none"><button class="btn sm" data-act="needs" data-tid="${e.tid}">Needs me</button><button class="btn sm" data-act="notme" data-tid="${e.tid}">Doesn’t</button></div></div>`)}</section>` : ''}</div>`;

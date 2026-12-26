@@ -228,6 +228,7 @@ mark.slot::after{content:none}
 
 /* shell */
 .brand{display:flex;align-items:center;justify-content:space-between;padding:0 0 0 12px;height:32px;margin-bottom:4px}
+.brand span{display:flex;align-items:center;gap:8px}
 .slim .brand span,.slim .nav span,.slim .nav i,.slim .sample{display:none}
 .slim .brand{padding:0 4px}
 .slim .nav button{width:40px;padding:0;justify-content:center;position:relative}
