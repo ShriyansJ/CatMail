@@ -1,4 +1,4 @@
-import { PCS } from './models.js';
+// Plain scripts, so the page also works when it is opened straight from a folder. PCS comes from models.js.
 const $ = s => document.querySelector(s), el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
 // ---- the mail: the same made-up emails the app shows before you connect your own

@@ -1,5 +1,5 @@
 // Made by build.mjs from the app's own rules. Don't edit it by hand.
-export const PCS = {
+const PCS = {
  "8": {
   "hint": "With 8 GB of memory and no separate graphics card",
   "models": [

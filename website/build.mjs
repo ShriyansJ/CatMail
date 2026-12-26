@@ -15,7 +15,7 @@ const SAYS = { fast: 'Fast', ok: 'Runs well', slow: 'Slow', no: 'Too big' };
 export function models() {
   return Object.fromEntries(Object.entries(KINDS).map(([k, [ram, vram, hint]]) => { const a = advise({ ram: ram * GB * .98, vram: vram * GB }); return [k, { hint, models: CATALOG.map(m => ({ name: m.name, size: (m.size / 1e9).toFixed(1) + ' GB', fit: a.fits[m.id], best: a.best === m.id, says: `${SAYS[a.fits[m.id]]}. ${m.note}` })) }]; }));
 }
-export const file = () => `// Made by build.mjs from the app's own rules. Don't edit it by hand.\nexport const PCS = ${JSON.stringify(models(), null, 1)};\n`;
+export const file = () => `// Made by build.mjs from the app's own rules. Don't edit it by hand.\nconst PCS = ${JSON.stringify(models(), null, 1)};\n`;
 
 function pack() {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')), work = mkdtempSync(join(tmpdir(), 'catmail-pack-')), app = join(work, 'CatMail'); mkdirSync(join(app, 'runtime'), { recursive: true });
