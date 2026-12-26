@@ -21,6 +21,7 @@ const ICON = {
   side: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   clip: '<path d="m21 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8L13 3.4a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6L15 6.7"/>',
+  fresh: '<path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M4 19h16"/>',
   close: '<path d="M18 6 6 18M6 6l12 12"/>',
 };
 const ic = n => new Raw(`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`);
@@ -49,6 +50,7 @@ function due(s, lvl) {
 
 // ---- state and server
 const S = { view: 'inbox', sel: null, open: null, th: null, cat: 'Payments', fsel: null, menu: null, pop: false, find: null, write: null, connect: null, wide: null, orig: {}, all: {}, reply: {}, tab: null };
+const UP = () => X.update, canUpdate = () => UP().available && !UP().source;
 let X = null; // the latest state from the server
 async function api(path, body) {
   const r = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => { throw new Error('CatMail has stopped. Close this window and start it again'); });
@@ -98,7 +100,7 @@ function side() {
   const n = [['inbox', 'Inbox', X.inbox.length], ['all', 'All mail'], ['categories', 'Categories'], ['followups', 'Follow-ups', X.follow.length + X.promises.length], ['sent', 'Sent'], ['drafts', 'Drafts', drafts().length], ['archive', 'Archive']], open = !slim();
   return h`<div class="brand"><span><img src="/icon.svg" width="24" height="24" alt="">CatMail</span><button class="ib" data-do="side" aria-expanded="${open}" aria-label="${open ? 'Shrink sidebar' : 'Expand sidebar'}" title="${open ? 'Shrink' : 'Expand'} sidebar, Ctrl B">${ic('side')}</button></div>
   <nav class="nav" aria-label="Main">${n.map(([k, l, c]) => h`<button data-view="${k}" title="${open ? '' : l}" aria-label="${l}${c ? ', ' + c : ''}" class="${c ? 'has' : ''}" ${S.view === k ? new Raw('aria-current="page"') : ''}>${ic(k)}<span>${l}</span>${c ? h`<i>${c}</i>` : ''}</button>`)}</nav>
-  <div class="foot">${box().type === 'sample' ? h`<p class="sample">These emails are made up. Connect your own from your picture, top right</p>` : ''}</div>`;
+  <div class="foot">${box().type === 'sample' ? h`<p class="sample">These emails are made up. Connect your own from your picture, top right</p>` : ''}${canUpdate() ? h`<button class="fresh" data-view="news" aria-label="Update to CatMail ${UP().available}" title="Update to CatMail ${UP().available}">${ic('fresh')}<span>Update ready</span></button>` : ''}</div>`;
 }
 const myName = () => X.settings.name || box()?.name || 'You', myPic = () => X.settings.picture || box()?.picture;
 function status() {
@@ -118,7 +120,8 @@ const popup = () => h`<div class="pop" role="dialog" aria-label="Profile">
   ${X.accounts.length ? h`<p class="t">Email accounts</p>${X.accounts.map(a => accountRow(a, a.id === box()?.id))}` : ''}
   <button class="acct" data-do="add"><span class="ib">${ic('plus')}</span><div>${X.accounts.length ? 'Add another email' : 'Connect your email'}</div></button><hr>
   <p class="t">Appearance</p>${themes()}
-  <button class="acct" data-view="settings"><div>Settings</div></button></div>`;
+  <button class="acct" data-view="settings"><div>Settings</div></button>
+  <button class="acct" data-view="news"><div>${canUpdate() ? `Update to CatMail ${UP().available}` : 'What’s new'}</div></button></div>`;
 
 // ---- screens
 const flat = s => s.replace(/\s+/g, ' ').trim();
@@ -198,7 +201,7 @@ function followups() {
 }
 const drafts = () => [...X.mine.map(m => ({ mine: m.id, who: m.to || 'No one yet', subj: m.subject || '(no subject)', line: flat(m.text).slice(0, 140), ts: m.ts, note: m.unsent ? 'Not sent' : '' })), ...X.inbox.filter(e => e.draft).map(e => ({ ...e, unread: false, subj: 'Re: ' + e.subj.replace(/^re:\s*/i, ''), line: flat(plain(e)), note: null })), ...X.follow.filter(e => e.draft).map(e => ({ ...e, subj: 'Follow-up', line: flat(plain(e)), note: null, fu: 1 }))];
 const VIEWS = {
-  inbox, categories, followups, settings,
+  inbox, categories, followups, settings, news,
   all: () => page('All mail', `${X.mail.length} conversations, newest first`, X.mail.map(m => mrow(m)), 'No mail yet'),
   sent: () => page('Sent', 'Nothing here was sent without you pressing Send', X.sent.map(m => mrow(m)), 'Nothing sent yet'),
   drafts: () => page('Drafts', 'Written for you and waiting. None of these send on their own', drafts().map(m => mrow(m)), 'No drafts right now'),
@@ -222,9 +225,33 @@ function models(first) {
 }
 const chooseAi = () => h`<div class="hello pickai"><h1>Pick the AI for this computer</h1><p>It sorts your mail and writes drafts. It runs right here, so it’s free and your emails stay on this computer.</p>${models(true)}</div>`;
 
+// Without an email account there is no sidebar to go back with.
+const home = () => box() ? '' : h`<div class="bar"><button class="btn sm" data-view="inbox">${ic('back')}Back</button></div>`;
+
+// ---- updates
+const upSay = j => j.phase === 'download' ? `${(j.done / 1e6).toFixed(0)} of ${(j.total / 1e6).toFixed(0)} MB` : j.phase === 'unpack' ? 'Unpacking' : 'Restarting CatMail';
+const upBar = () => { const u = UP(); return h`<div class="get"><div><b>Updating to ${u.available}</b><span data-upsay></span></div><div class="track2"><i data-upbar></i></div></div><p class="lede" style="margin-top:12px">CatMail closes for a moment and comes back by itself. Your mail and settings stay as they are</p>`; };
+function updater() {
+  const u = UP(), when = u.checked ? `, checked ${gap(u.checked) === 0 ? 'today' : D(u.checked, { day: 'numeric', month: 'long' })}` : '';
+  if (u.source) return h`<p class="lede">This copy runs from its project folder, so it doesn’t replace itself. Copies downloaded from the website do${u.available ? `, and they can now get ${u.available}` : ''}</p>`;
+  if (u.job) return upBar();
+  return h`${u.error ? h`<p class="err" role="alert">${u.error}</p>` : ''}${u.available ? h`<div class="line"><span>CatMail ${u.available} is ready, ${(u.size / 1e6).toFixed(0)} MB</span><button class="btn pri" data-do="upget">Update CatMail</button></div>` : h`<div class="line"><span>${u.checked ? 'You have the newest version' : 'Not checked yet'}${when}</span><button class="btn" data-do="upcheck">Check for updates</button></div>`}`;
+}
+function news() { return h`<div class="wrap set"><div class="head">${home()}<h1>What’s new</h1><p class="lede">You have CatMail ${UP().version}</p></div>
+  ${canUpdate() || UP().job ? h`<section>${updater()}</section>` : ''}
+  ${UP().news.map(n => h`<section><h2>CatMail ${n.version}${n.isNew ? h`<em class="tag">New</em>` : n.here ? h`<em class="tag">You have this</em>` : ''}</h2><p>${n.date ? D(n.date + 'T12:00', { day: 'numeric', month: 'long', year: 'numeric' }) : ''}</p>${n.points.length ? h`<ul class="facts2">${n.points.map(x => h`<li>${x}</li>`)}</ul>` : ''}</section>`)}
+  ${UP().news.length ? '' : h`<section><p class="lede">Nothing here yet</p></section>`}</div>`; }
+function upProgress() { const j = X?.update.job; if (!j) return; for (const e of document.querySelectorAll('[data-upsay]')) e.textContent = upSay(j); for (const e of document.querySelectorAll('[data-upbar]')) e.style.width = (j.phase === 'download' ? Math.min(100, j.done / j.total * 100) : 100) + '%'; if (j.phase === 'restart') comeBack(); }
+// The program closes and a new one takes its place. This window waits for it, then loads the new version.
+async function comeBack() {
+  if (S.gone) return; S.gone = 1; let away = false; const was = X.update.version;
+  for (const end = Date.now() + 240000; Date.now() < end;) { await new Promise(k => setTimeout(k, 400)); const r = await fetch('/api/state', { signal: AbortSignal.timeout(5000) }).then(r => r.ok ? r.json() : null).catch(() => null); if (!r) away = true; else if (away || r.update.version !== was) return location.reload(); }
+  S.gone = 0; toast('CatMail didn’t come back. Close this window and open it again', null, 60000);
+}
+
 function settings() {
   const s = X.settings, a = X.ai, st = X.style;
-  return h`<div class="wrap set"><div class="head"><h1>Settings</h1></div>
+  return h`<div class="wrap set"><div class="head">${home()}<h1>Settings</h1></div>
   <section id="profile"><h2>Profile</h2><p>Your picture shows in CatMail only. Your name goes on the emails you send</p>
     <div class="line">${av(myName(), 0, 'xl', myPic())}<div class="pair"><button class="btn" data-do="picture">Change picture</button>${s.picture ? h`<button class="btn" data-do="nopicture">Remove</button>` : ''}</div><input type="file" id="pic" accept="image/png,image/jpeg,image/webp" hidden></div>
     <div class="line" style="margin-top:12px"><span>Name</span><input class="in w" id="name" aria-label="Name" value="${s.name}" placeholder="${box()?.name || 'Your name'}"></div></section>
@@ -232,6 +259,10 @@ function settings() {
     ${X.accounts.map(x => h`<div class="line"><div class="acct grow">${av(x.name, 0, '', x.picture)}<div><b>${x.email}</b><small class="${x.error ? 'bad' : ''}">${x.error ? 'Needs you to sign in again' : (x.type === 'google' ? 'Gmail' : 'Outlook') + (x.id === box()?.id ? ', showing now' : '')}</small></div></div>${x.error ? h`<button class="btn sm" data-reconnect="${x.id}">Sign in again</button>` : x.id !== box()?.id ? h`<button class="btn sm" data-switch="${x.id}">Use this one</button>` : ''}<button class="btn sm" data-cut="${x.id}">${S.cut === x.id ? 'Press again to disconnect' : 'Disconnect'}</button></div>`)}
     <div class="pair" style="margin-top:12px"><button class="btn" data-connect="google">Add Gmail</button><button class="btn" data-connect="microsoft">Add Outlook</button></div></section>
   <section id="appearance"><h2>Appearance</h2><div class="line"><span>Auto follows your computer’s setting</span>${themes()}</div></section>
+  <section id="updates"><h2>Updates</h2><p>You have CatMail ${UP().version}. New versions come from CatMail’s page on GitHub</p>
+    ${updater()}
+    ${UP().source ? '' : h`<div class="line"><span>Check once a day</span><div class="seg" role="group" aria-label="Check for updates once a day">${[['1', 'On'], ['', 'Off']].map(([k, l]) => h`<button data-auto="${k}" aria-pressed="${UP().auto === !!k}">${l}</button>`)}</div></div>`}
+    <div class="pair" style="margin-top:12px"><button class="btn" data-view="news">What’s new</button></div></section>
   <section id="ai"><h2>AI</h2><p>${s.brain === 'claude' ? 'Claude sorts your mail and writes drafts right now, and it costs money. Pick a free one to stop paying' : 'Runs on this computer, so it’s free and your emails stay here. The bigger ones write better and need a stronger computer'}</p>
     ${models()}</section>
   <section id="claude"><details ${s.brain === 'claude' ? new Raw('open') : ''}><summary>Use Claude instead, paid</summary><p class="lede" style="margin:8px 0">Better drafts and faster, but you pay Anthropic for what you use, and email text is sent to them. Nothing here is needed to use CatMail</p>
@@ -243,7 +274,7 @@ function settings() {
     ${st?.summary?.length ? h`<ul class="facts2">${st.summary.map(x => h`<li>${x}</li>`)}</ul>` : h`<p class="lede">Not learned yet</p>`}
     ${box() && box().type !== 'sample' ? h`<p class="lede" style="margin:16px 0 8px">Anything drafts should always do or avoid</p><textarea class="in" id="notes" rows="3" aria-label="Notes for drafts" placeholder="Never use exclamation marks">${st?.notes || ''}</textarea><div class="pair" style="margin-top:12px"><button class="btn" data-do="relearn">Learn again</button></div>` : ''}</section>
   ${X.learned?.length ? h`<section id="learned"><h2>Corrections</h2><p>What CatMail picked up when you moved or dismissed something</p><div class="learn" style="margin:0;padding:0;border:0"><ul>${X.learned.map(learned)}</ul></div></section>` : ''}
-  <section id="privacy"><h2>Privacy</h2><ul class="facts2"><li>Your mail is stored encrypted on this computer, and only your Windows account can open it</li><li>${s.brain === 'claude' ? 'CatMail has no servers. It talks to your email provider and to Anthropic' : 'CatMail has no servers. It talks to your email provider and nobody else, and the AI works without the internet'}</li><li>Nothing sends until you press Send, and you get 8 seconds to undo</li><li>Pictures in emails stay blocked until you ask for them</li></ul></section></div>`;
+  <section id="privacy"><h2>Privacy</h2><ul class="facts2"><li>Your mail is stored encrypted on this computer, and only your Windows account can open it</li><li>${s.brain === 'claude' ? 'CatMail has no servers. It talks to your email provider and to Anthropic' : 'CatMail has no servers. Your mail goes between this computer and your email provider and nowhere else, and the AI works without the internet'}</li><li>Nothing sends until you press Send, and you get 8 seconds to undo</li>${UP().auto ? h`<li>Once a day CatMail asks GitHub if there is a new version. GitHub sees that request and nothing about you or your mail</li>` : ''}<li>Pictures in emails stay blocked until you ask for them</li></ul></section></div>`;
 }
 const hello = () => h`<div class="hello"><h1>See only the emails that need you</h1><p>CatMail reads your inbox, puts what matters in order and drafts replies that sound like you. You press Send.</p><div class="pair"><button class="btn pri" data-connect="google">Connect Gmail</button><button class="btn" data-connect="microsoft">Connect Outlook</button></div><p class="fine"><button class="link" data-do="sample">Look around with sample emails</button></p>${local().job ? h`<div style="margin-top:40px">${bar()}</div>` : ''}</div>`;
 function connect() {
@@ -285,14 +316,14 @@ function render(keep) {
   if (!X) return; theme();
   const b = box();
   if (b) { const l = X.inbox; if (!l.some(e => e.tid === S.sel)) S.sel = (l[S.at || 0] || l.at(-1))?.tid; S.at = Math.max(0, l.findIndex(e => e.tid === S.sel)); const f = fus(); if (!f.some(e => (e.pid || e.tid) === S.fsel)) S.fsel = f[0]?.pid || f[0]?.tid || null; }
-  const setup = S.connect, bare = !b && S.view !== 'settings' && !setup, e = b && !setup ? cur() : null;
+  const setup = S.connect, bare = !b && !['settings', 'news'].includes(S.view) && !setup, e = b && !setup ? cur() : null;
   const has = !!b && !setup && LIVE() && (S.open ? !!e : (S.view === 'inbox' || S.view === 'followups') && !!e);
   app.className = ['app', bare || !b ? 'bare' : '', b && slim() ? 'slim' : '', !LIVE() ? 'solo' : has ? '' : 'wide'].filter(Boolean).join(' ');
   paint($('#top'), topbar(), true); if (b) paint($('#side'), side(), true);
-  paint(main, setup ? connect() : S.view === 'settings' ? settings() : !b ? (!X.settings.asked && !X.ai.source ? chooseAi() : hello()) : S.open ? convo() : VIEWS[S.view](), keep);
+  paint(main, setup ? connect() : S.view === 'settings' ? settings() : S.view === 'news' ? news() : !b ? (!X.settings.asked && !X.ai.source ? chooseAi() : hello()) : S.open ? convo() : VIEWS[S.view](), keep);
   paint(pane, has ? sheet(e) : '', true);
   const over = S.pop ? popup() : S.find ? find() : S.write ? writer() : ''; paint(layer, over, !!over); if (S.find && !S.pop && !$('#res')?.firstChild) results();
-  progress();
+  progress(); upProgress();
   document.title = b && X.inbox.length ? `CatMail, ${X.inbox.length} need you` : 'CatMail';
 }
 const show = view => { S.view = view; S.open = S.th = S.menu = S.connect = S.cut = null; S.pop = false; if (innerWidth <= 820) S.wide = false; render(); };
@@ -340,6 +371,7 @@ const DO = {
   nokey() { go(api('key', { key: '' })); },
   aiget() { const m = chosenModel(); S.dropAsk = null; return api(m.here ? 'ai/use' : 'ai/get', { id: m.id }); }, ailater: () => api('ai/later', {}), aistop: () => api('ai/stop', {}),
   aidrop() { const m = chosenModel(); if (S.dropAsk !== m.id) { S.dropAsk = m.id; return render(true); } S.dropAsk = null; return api('ai/drop', { id: m.id }); },
+  async upcheck(b) { b.disabled = true; b.textContent = 'Checking'; try { await api('update/check', {}); await pull(); if (!UP().available) toast('You have the newest version'); } finally { last.delete(main); render(true); } }, upget: () => api('update/get', {}),
   async relearn(b) { b.disabled = true; b.textContent = 'Reading your sent mail'; try { await api('style', {}); toast('Style updated'); } finally { last.delete(main); render(true); } },
 };
 app.addEventListener('click', ev => {
@@ -366,6 +398,7 @@ app.addEventListener('click', ev => {
   if (d.connect) { S.connect = d.connect; S.pop = false; return render(); }
   if (d.reconnect) { const w = window.open('about:blank', '_blank'); return void go(api('connect', { type: X.accounts.find(a => a.id === d.reconnect).type, reconnect: d.reconnect }).then(r => { w.location = r.url; })); }
   if (d.cut) { if (S.cut !== d.cut) { S.cut = d.cut; return render(true); } S.cut = null; return void go(api('disconnect', { id: d.cut }).then(() => toast('Disconnected'))); }
+  if (d.auto != null) { UP().auto = !!d.auto; return void setting({ autoUpdate: !!d.auto }); }
   if (d.themeTo) return void setting({ theme: d.themeTo });
   if (d.orig) { S.orig[d.orig] = S.orig[d.orig] ? 0 : 1; return render(true); }
   if (d.pics) { S.orig[d.pics] = 2; return render(true); }
@@ -406,6 +439,8 @@ let w0; addEventListener('resize', () => { const n = `${LIVE()}${slim()}`; if (n
 setInterval(() => { if (X && box()) render(true); }, 60000);
 
 go(pull().then(() => {
+  // The first look after an update shows what changed, or says that it didn't work.
+  if (UP().updated) { show('news'); toast(`CatMail was updated to ${UP().updated}`); go(api('update/seen', {})); } else if (UP().error) toast(UP().error, null, 12000);
   const es = new EventSource('/api/events');
-  es.onmessage = ev => { const m = JSON.parse(ev.data); if (m.job && X?.ai.local.job) { const j = X.ai.local.job, n = Date.now(); if (m.job.phase === 'download') { S.rate ||= { at: n, done: m.job.done }; const s = (n - S.rate.at) / 1000, v = (m.job.done - S.rate.done) / s; if (s > 4 && v > 0) { const left = (m.job.total - m.job.done) / v / 60; m.job.eta = left > 90 ? `about ${Math.round(left / 60)} hours left` : left > 1.5 ? `about ${Math.round(left)} minutes left` : 'nearly done'; } if (s > 30) S.rate = { at: n - 10000, done: m.job.done - v * 10 }; } Object.assign(j, { eta: null }, m.job); progress(); } if (m.aiReady) { S.rate = null; toast(`${m.aiReady} is ready`); } if (m.sent) toast(`Sent to ${m.sent}`, null, 3000); if (m.failed) toast(m.failed, null, 12000); if (m.changed) go(pull().then(() => { if (S.connect && S.known != null && X.accounts.length > S.known) { S.known = null; show('inbox'); toast(`${box().email} is connected`); } })); };
+  es.onmessage = ev => { const m = JSON.parse(ev.data); if (m.job && X?.ai.local.job) { const j = X.ai.local.job, n = Date.now(); if (m.job.phase === 'download') { S.rate ||= { at: n, done: m.job.done }; const s = (n - S.rate.at) / 1000, v = (m.job.done - S.rate.done) / s; if (s > 4 && v > 0) { const left = (m.job.total - m.job.done) / v / 60; m.job.eta = left > 90 ? `about ${Math.round(left / 60)} hours left` : left > 1.5 ? `about ${Math.round(left)} minutes left` : 'nearly done'; } if (s > 30) S.rate = { at: n - 10000, done: m.job.done - v * 10 }; } Object.assign(j, { eta: null }, m.job); progress(); } if (m.up && X) { X.update.job = m.up; upProgress(); } if (m.aiReady) { S.rate = null; toast(`${m.aiReady} is ready`); } if (m.sent) toast(`Sent to ${m.sent}`, null, 3000); if (m.failed) toast(m.failed, null, 12000); if (m.changed) go(pull().then(() => { if (S.connect && S.known != null && X.accounts.length > S.known) { S.known = null; show('inbox'); toast(`${box().email} is connected`); } })); };
 }));

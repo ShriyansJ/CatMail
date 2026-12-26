@@ -81,7 +81,7 @@ export class Engine {
     // Mail that was waiting to go out when the app closed is never sent later by surprise. It comes back as a draft.
     for (const [id, o] of this.queue.entries()) { this.boxes.get(o.acct)?.mine.set(id, { id, to: o.to.map(a => a.email).join(', '), subject: o.subject, text: o.text, tid: o.tid || null, ts: Date.now(), unsent: true }); this.queue.delete(id); }
   }
-  get settings() { return { name: '', picture: null, theme: 'system', brain: 'local', localModel: null, localWant: null, asked: false, model: 'claude-opus-5-6', dailyLimit: 2, apiKey: '', active: null, side: true, ...this.set.get('main') }; }
+  get settings() { return { name: '', picture: null, theme: 'system', brain: 'local', localModel: null, localWant: null, asked: false, autoUpdate: true, model: 'claude-opus-5-6', dailyLimit: 2, apiKey: '', active: null, side: true, ...this.set.get('main') }; }
   save(o) { this.set.set('main', { ...this.settings, ...o }); this.notify(); }
   box(id = this.settings.active) { return this.boxes.get(id) || null; }
   need() { const b = this.box(); if (!b) throw new UserError('Connect an email account first'); return b; }

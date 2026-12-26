@@ -20,7 +20,7 @@ export const file = () => `// Made by build.mjs from the app's own rules. Don't 
 function pack() {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')), work = mkdtempSync(join(tmpdir(), 'catmail-pack-')), app = join(work, 'CatMail'); mkdirSync(join(app, 'runtime'), { recursive: true });
   try {
-    for (const f of ['server', 'web', 'package.json', 'package-lock.json', 'README.md', 'Start CatMail.cmd']) cpSync(join(ROOT, f), join(app, f), { recursive: true });
+    for (const f of ['server', 'web', 'package.json', 'package-lock.json', 'README.md', 'CHANGELOG.md', 'Start CatMail.cmd']) cpSync(join(ROOT, f), join(app, f), { recursive: true });
     execFileSync('npm ci --prefer-offline --omit=dev --ignore-scripts --no-audit --no-fund', { cwd: app, shell: true, stdio: 'inherit' });
     // Files only programmers use, which make up most of the unzipping.
     const tidy = d => { for (const n of readdirSync(d)) { const f = join(d, n); if (statSync(f).isDirectory()) tidy(f); else if (/\.(map|[cm]?ts)$/.test(n)) rmSync(f); } }; tidy(join(app, 'node_modules')); rmSync(join(app, 'node_modules/@anthropic-ai/sdk/src'), { recursive: true, force: true });

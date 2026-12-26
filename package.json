@@ -1,6 +1,6 @@
 {
   "name": "catmail",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "An inbox that shows only the emails that need you",
@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node server/index.js",
     "site": "node website/build.mjs",
+    "release": "node tools/release.mjs",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

@@ -2,6 +2,8 @@
 
 # CatMail
 
+**[Website and download](https://catmail-app.pages.dev)**
+
 An inbox that shows only the emails that need you. An AI on your own computer reads your mail, puts what matters in order and drafts replies in your style. It's free, and nothing sends until you press Send.
 
 ## Start it
@@ -23,17 +25,21 @@ CatMail closes the model a few minutes after it has nothing to do, so it doesn't
 
 Prefer Claude? Settings has an optional paid switch that uses your own Anthropic key. CatMail never uses it unless you turn it on.
 
+## Updates
+
+CatMail asks GitHub once a day if there is a new version. When there is one, **Update ready** appears at the bottom of the sidebar, with a page that shows what changed. Press **Update CatMail** and it downloads the new version, compares it with GitHub's fingerprint, swaps the files and opens again. Your mail and settings stay as they are, and if anything goes wrong the old version is put back. You can turn the daily check off in Settings, under Updates.
+
 ## Privacy
 
 - Mail, sign-ins and keys are encrypted in `%LOCALAPPDATA%\CatMail`, and the key to them is locked to your Windows account.
-- With the free AI, the text of your emails goes nowhere. The app talks to your email provider, and to GitHub and Hugging Face once to download the model.
+- With the free AI, the text of your emails goes nowhere. The app talks to your email provider, to GitHub and Hugging Face once to download the model, and to GitHub once a day to look for a new version. That request says nothing about you or your mail.
 - The app only answers to this computer. If you switch to Claude, the text of recent emails is sent to Anthropic.
 - Keys stay in the local server and are never sent to the window.
 - Pictures in emails stay blocked until you ask for them, because they can tell a sender you opened the email.
 
 ## For developers
 
-`npm install`, then `npm start` runs it and `npm test` checks it. The window tests use the Chrome or Edge already installed. `npm run site` builds the download for the website, which works from any web host. Set `CATMAIL_DATA` to keep data somewhere else and `CATMAIL_PORT` to change the port.
+`npm install`, then `npm start` runs it and `npm test` checks it. The window tests use the Chrome or Edge already installed. `npm run site` builds the download for the website, which works from any web host. A copy with a `.git` folder never replaces itself. Set `CATMAIL_DATA` to keep data somewhere else and `CATMAIL_PORT` to change the port.
 
 | Folder | What is in it |
 | --- | --- |
@@ -41,7 +47,10 @@ Prefer Claude? Settings has an optional paid switch that uses your own Anthropic
 | `web` | The window |
 | `test` | Tests, with stand-ins for Google, Microsoft and the AI |
 | `website` | The page people download CatMail from |
+| `tools` | Publishing a new version |
 | `design` | The first design prototype |
+
+To publish a version: raise the number in `package.json`, add it to the top of `CHANGELOG.md`, run `npm run site`, commit and push, then run `npm run release`. That puts the download on GitHub, where every CatMail finds it, and updates the website.
 
 Design rules from [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (@heydamir), CC BY 4.0.
 

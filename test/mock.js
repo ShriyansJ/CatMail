@@ -14,6 +14,7 @@ export async function mock() {
     let b = ''; for await (const c of q) b += c; const u = new URL(q.url, 'http://x'), p = u.pathname, J = (o, c = 200) => { r.writeHead(c, { 'content-type': 'application/json' }); r.end(JSON.stringify(o)); };
     if (p === '/tracker.gif') M.hits++;
     for (const [k, v] of Object.entries(M.fail)) if (v.n > 0 && p.includes(k)) { v.n--; return J(v.body || { error: 'x' }, v.code); }
+    if (p.startsWith('/u/')) { M.up = { ...M.up, seen: [...M.up?.seen || [], q.headers] }; if (p === '/u/releases') return J(M.up.list || []); r.writeHead(200); return r.end(M.up.zip); }
     if (p === '/g/token' || p === '/m/token') { M.tokens++; M.lastToken = Object.fromEntries(new URLSearchParams(b)); return J({ access_token: 'at' + M.tokens, refresh_token: 'rt', expires_in: 3600, scope: 'openid https://www.googleapis.com/auth/gmail.modify' }); }
     if (p.startsWith('/g/')) {
       if (!/^Bearer at/.test(q.headers.authorization || '')) return J({}, 401);

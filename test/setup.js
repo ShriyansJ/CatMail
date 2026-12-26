@@ -2,11 +2,11 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mock } from './mock.js';
-export async function start({ connect = true, key = true } = {}) {
+export async function start({ connect = true, key = true, root, quit } = {}) {
   const M = await mock(); process.env.CATMAIL_TEST_URL = M.url; process.env.CATMAIL_PLAIN_KEY = '1'; process.env.CATMAIL_SEND_DELAY = '150'; process.env.CATMAIL_PACE ||= '1'; process.env.CATMAIL_HOLD ||= '150'; process.env.CATMAIL_SPECS ||= JSON.stringify({ ram: 16.8e9, cpu: 'Test CPU', cores: 8, gpu: null, vram: 0, disk: 1e12, ok: true }); delete process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_AUTH_TOKEN;
   const dir = mkdtempSync(join(tmpdir(), 'catmail-test-'));
   const { Vault } = await import('../server/vault.js'), { createApp } = await import('../server/index.js');
-  const vault = new Vault(dir), port = 20000 + Math.floor(Math.random() * 30000), app = createApp({ vault, port }); await new Promise(k => app.server.listen(port, '127.0.0.1', k));
+  const vault = new Vault(dir), port = 20000 + Math.floor(Math.random() * 30000), app = createApp({ vault, port, root, quit }); await new Promise(k => app.server.listen(port, '127.0.0.1', k));
   const base = `http://127.0.0.1:${port}`, cookie = `catmail=${app.session}`;
   const T = { M, dir, vault, app, port, base, cookie, E: app.engine,
     get: p => fetch(base + p, { headers: { cookie } }), post: (p, b, h = {}) => fetch(base + p, { method: 'POST', headers: { cookie, origin: base, 'content-type': 'application/json', ...h }, body: JSON.stringify(b) }),

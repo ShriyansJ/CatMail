@@ -1,0 +1,7 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process'; import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join, resolve } from 'node:path'; import { addShortcut } from '../server/shortcut.js';
+test('the Start menu entry opens CatMail, has its icon, and is only made once', { skip: process.platform !== 'win32' }, async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cm it's & link-")); t.after(() => rmSync(dir, { recursive: true, force: true })); assert.equal(await addShortcut(resolve('.'), dir, dir), true); const file = join(dir, 'CatMail.lnk');
+  const [target, args, icon] = execFileSync('powershell.exe', ['-NoProfile', '-Command', '$l=(New-Object -ComObject WScript.Shell).CreateShortcut($env:CM_T); $l.TargetPath; $l.Arguments; $l.IconLocation'], { env: { ...process.env, CM_T: file }, encoding: 'utf8' }).trim().split(/\r?\n/);
+  assert.match(target, /cmd\.exe$/i); assert.equal(args, `/c ""${resolve('Start CatMail.cmd')}""`); assert.equal(icon.toLowerCase(), resolve('web/icon.ico').toLowerCase() + ',0'); assert.ok(existsSync(resolve('web/icon.ico'))); assert.ok(readFileSync(file).includes(Buffer.from('Chrome.127.0.0.1_/', 'utf16le')));
+  rmSync(file); assert.equal(await addShortcut(resolve('.'), dir, dir), false); assert.ok(!existsSync(file), 'a deleted entry stays deleted');
+});
