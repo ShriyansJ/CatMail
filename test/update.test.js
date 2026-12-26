@@ -17,7 +17,7 @@ test('version numbers and notes are read the right way', async () => {
 });
 test('checking, refusing and installing', win, async t => {
   const dir = tmp(t), root = copy(join(dir, 'app'), '0.2.0'); let quit = 0; const T = await start({ connect: false, key: false, root, quit: () => quit++ }); t.after(() => T.stop()); const up = async () => (await T.state()).update;
-  assert.equal((await up()).available, null); assert.equal((await up()).news[0].version, '0.2.0'); assert.equal(T.M.up, undefined, 'nothing asks GitHub by itself here');
+  assert.equal((await up()).available, null); assert.ok((await up()).news.some(n => n.here && n.version === '0.2.0')); assert.equal(T.M.up, undefined, 'nothing asks GitHub by itself here');
   publish(T.M, dir); await T.ok('/api/update/check', {}); const u = await up(); assert.equal(u.available, V, 'drafts, test releases and odd names are skipped'); assert.deepEqual(u.news.map(n => n.version), [V, '0.0.9']); assert.deepEqual([u.news[0].isNew, u.news[1].isNew], [true, false]);
   assert.deepEqual(T.M.up.seen.map(x => [x['user-agent'], x.cookie, x.authorization]), [['CatMail', undefined, undefined]]);
   await t.test('turned off means no automatic check', async () => { T.app.updates.found = null; await T.ok('/api/settings', { autoUpdate: false }); const n = T.M.up.seen.length; T.app.updates.tried = 0; await T.app.updates.maybe(); assert.equal(T.M.up.seen.length, n); await T.ok('/api/settings', { autoUpdate: true }); await until(() => T.app.updates.found); assert.equal(T.M.up.seen.length, n + 1); await T.app.updates.maybe(); assert.equal(T.M.up.seen.length, n + 1, 'once a day'); });

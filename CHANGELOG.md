@@ -1,5 +1,9 @@
 # What's new in CatMail
 
+## 0.2.1, 2026-12-26
+
+- The first start no longer gives up too early on slower computers
+
 ## 0.2.0, 2026-12-26
 
 - CatMail can update itself. Settings has a new Updates section, and this page shows what changed
